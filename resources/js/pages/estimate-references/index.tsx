@@ -1,0 +1,12 @@
+import AppLayout from '@/layouts/app-layout';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { type FormEvent } from 'react';
+
+type Item = { id: number; reference: string; title: string; office_name: string };
+type Props = { estimates: { data: Item[]; links: { url: string | null; label: string; active: boolean }[] } };
+function Correction({ item }: { item: Item }) {
+    const { data, setData, put, processing, errors } = useForm({ current_reference: item.reference, sequence: '', reason: '' });
+    function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); if (window.confirm('Correct this estimate reference? This change will be recorded.')) put(`/estimate-references/${item.id}`); }
+    return <form onSubmit={submit} className="space-y-2 rounded border p-3"><p className="font-semibold">{item.reference} — {item.title}</p><p>{item.office_name}</p><label className="block">New sequence number<input type="number" min="1" max="999999999" required className="block rounded border bg-background p-2" value={data.sequence} onChange={(e) => setData('sequence', e.target.value)} /></label><label className="block">Reason<textarea required maxLength={1000} className="block w-full rounded border bg-background p-2" value={data.reason} onChange={(e) => setData('reason', e.target.value)} /></label>{Object.entries(errors).map(([k, v]) => <p className="text-red-600" role="alert" key={k}>{String(v)}</p>)}<button type="submit" disabled={processing} className="rounded bg-primary px-3 py-2 text-primary-foreground">Correct reference</button></form>;
+}
+export default function References({ estimates }: Props) { return <AppLayout breadcrumbs={[{ title: 'Estimate references', href: '/estimate-references' }]}><Head title="Estimate references" /><div className="space-y-4 p-4"><h1 className="text-2xl font-semibold">Estimate references</h1><p>Only the sequence can be corrected. A reason is required; corrections are recorded.</p>{estimates.data.map((item) => <Correction key={`${item.id}-${item.reference}`} item={item} />)}{estimates.data.length === 0 && <p>No estimates available.</p>}<div className="flex gap-3">{estimates.links.map((link, i) => link.url ? <Link key={i} href={link.url} className={link.active ? 'font-bold' : 'underline'}>{link.label.replace(/&laquo;|&raquo;/g, '')}</Link> : <span key={i}>{link.label.replace(/&laquo;|&raquo;/g, '')}</span>)}</div></div></AppLayout>; }

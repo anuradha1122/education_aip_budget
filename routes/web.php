@@ -465,3 +465,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/estimate-templates', [\App\Http\Controllers\OfficeEstimateTemplateController::class, 'index'])->name('estimate-templates.index');
     Route::put('/estimate-templates/{office}', [\App\Http\Controllers\OfficeEstimateTemplateController::class, 'update'])->whereNumber('office')->name('estimate-templates.update');
 });
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/estimate-references', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'index'])->name('estimate-references.index');
+    Route::put('/estimate-references/{id}', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'update'])->whereNumber('id')->name('estimate-references.update');
+});

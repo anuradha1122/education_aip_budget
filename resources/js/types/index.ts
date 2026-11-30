@@ -27,6 +27,7 @@ export interface SharedData {
     auth: Auth;
     permissions: {
         manage_estimate_templates: boolean;
+        correct_estimate_references: boolean;
         access_estimate_drafts: boolean;
         manage_master_data: boolean;
         manage_user_accounts: boolean;

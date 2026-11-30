@@ -48,6 +48,7 @@ class HandleInertiaRequests extends Middleware
 
             'permissions' => [
                 'manage_estimate_templates' => $request->user()?->can('manage-estimate-templates') ?? false,
+                'correct_estimate_references' => $request->user()?->can('correct-estimate-references') ?? false,
                 'access_estimate_drafts' => $request->user()?->can('access-estimate-drafts') ?? false,
                 'manage_organisational_data' => $request->user()?->can('manage-organisational-data') ?? false,
                 'manage_user_accounts' => $request->user()?->can('manage-user-accounts') ?? false,

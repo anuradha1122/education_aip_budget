@@ -90,6 +90,10 @@ export function AppSidebar() {
         mainNavItems.push({ title: 'Estimate templates', url: '/estimate-templates', icon: LayoutGrid });
     }
 
+    if (permissions?.correct_estimate_references) {
+        mainNavItems.push({ title: 'Estimate references', url: '/estimate-references', icon: LayoutGrid });
+    }
+
     if (permissions?.view_aip_register) {
         mainNavItems.push({
             title: 'AIP activities',
