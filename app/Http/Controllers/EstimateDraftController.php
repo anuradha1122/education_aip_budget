@@ -41,6 +41,14 @@ class EstimateDraftController extends Controller
         return Inertia::render('estimates/index', ['estimates' => $query->paginate(20, ['id', 'reference', 'title', 'draft_status'])]);
     }
 
+    private function headerOptions(): array
+    {
+        return [
+            'fundOptions' => DB::table('funds')->where('is_active', true)->orderBy('code')->get(['code', 'name']),
+            'voteOptions' => DB::table('votes')->where('is_active', true)->orderBy('code')->get(['code', 'description']),
+        ];
+    }
+
     public function create(Request $request)
     {
         $scope = $this->director($request);
@@ -53,7 +61,7 @@ class EstimateDraftController extends Controller
             ->get(['ao.id', 'y.year', 'a.activity_number', 'a.description', 'o.code as office_code', 'o.name as office_name', 'o.id as office_id']);
         $templates = DB::table('office_estimate_templates')->whereIn('office_id', $assignments->pluck('office_id')->unique())->get(['office_id', 'template_data']);
         $officeTemplates = $templates->mapWithKeys(fn ($item) => [(string) $item->office_id => json_decode($item->template_data, true, 512, JSON_THROW_ON_ERROR)]);
-        return Inertia::render('estimates/create', ['assignments' => $assignments, 'officeTemplates' => $officeTemplates,
+        return Inertia::render('estimates/create', [...$this->headerOptions(), 'defaultOfficeName' => $scope ? (DB::table('offices')->where('id', $scope->office_id)->value('name') ?? '') : '', 'assignments' => $assignments, 'officeTemplates' => $officeTemplates,
             'defaultCircularParagraph' => DB::table('estimate_circular_settings')->where('id', 1)->value('rule_paragraph') ?? '']);
     }
 
@@ -116,7 +124,7 @@ class EstimateDraftController extends Controller
         $openYear = DB::table('aip_activity_offices as ao')->join('aip_activities as a', 'a.id', '=', 'ao.aip_activity_id')
             ->join('financial_years as y', 'y.id', '=', 'a.financial_year_id')->where('ao.id', $estimate->aip_activity_office_id)->where('y.is_closed', false)->exists();
         abort_unless($openYear, 403);
-        return Inertia::render('estimates/create', ['assignments' => [], 'defaultCircularParagraph' => '', 'editEstimate' => [
+        return Inertia::render('estimates/create', [...$this->headerOptions(), 'assignments' => [], 'defaultCircularParagraph' => '', 'editEstimate' => [
             'id' => $estimate->id, 'reference' => $estimate->reference, 'form' => json_decode($estimate->form_data, true, 512, JSON_THROW_ON_ERROR),
         ]]);
     }

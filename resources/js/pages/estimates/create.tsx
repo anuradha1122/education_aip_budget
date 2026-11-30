@@ -5,13 +5,13 @@ import { type FormEvent, useState } from 'react';
 
 type Assignment = { id: number; year: number; activity_number: string; description: string; office_code: string; office_name: string; office_id: number };
 type OfficeTemplate = { circular_number: string; circular_paragraph: string; sections: EstimateForm['sections'] };
-type Props = { assignments: Assignment[]; officeTemplates?: Record<string, OfficeTemplate>; defaultCircularParagraph: string; editEstimate?: { id: number; reference: string; form: EstimateForm } };
+type Props = { assignments: Assignment[]; officeTemplates?: Record<string, OfficeTemplate>; defaultCircularParagraph: string; defaultOfficeName?: string; fundOptions?: { code: string; name: string }[]; voteOptions?: { code: string; description: string }[]; editEstimate?: { id: number; reference: string; form: EstimateForm } };
 type HeaderField = Exclude<keyof Omit<EstimateForm, 'sections' | 'total_in_cents' | 'incomplete'>, 'cash_expense' | 'cheque_expense' | 'circular_number'>;
 const input = 'w-full min-w-0 rounded border border-input bg-background px-2 py-1.5 text-sm';
 const cell = 'border border-border p-1.5 align-top';
 
-export default function CreateEstimate({ assignments, defaultCircularParagraph, editEstimate, officeTemplates = {} }: Props) {
-    const [form, setForm] = useState<EstimateForm>(() => editEstimate?.form ?? emptyEstimate(defaultCircularParagraph));
+export default function CreateEstimate({ assignments, defaultCircularParagraph, editEstimate, officeTemplates = {}, defaultOfficeName = '', fundOptions = [], voteOptions = [] }: Props) {
+    const [form, setForm] = useState<EstimateForm>(() => editEstimate?.form ?? { ...emptyEstimate(defaultCircularParagraph), office_address: defaultOfficeName });
     const [assignment, setAssignment] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
@@ -47,8 +47,9 @@ export default function CreateEstimate({ assignments, defaultCircularParagraph, 
             {editEstimate ? <p>Reference: {editEstimate.reference}</p> : <label className="block text-sm">AIP activity and responsible office<select className={`${input} mt-1`} value={assignment} required onChange={(e) => selectAssignment(e.target.value)}><option value="">Select an activity and office</option>{assignments.map((item) => <option key={item.id} value={item.id}>{item.year} — {item.activity_number} — {item.description} — {item.office_code} — {item.office_name}</option>)}</select></label>}
             {!editEstimate && assignments.length === 0 && <p>No eligible activity-office assignments in an open year are available.</p>}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-                {field('මාතෘකාව / Programme title', 'title')}{field('මගේ අංකය / Letter reference', 'letter_reference')}{field('ලිපියේ දිනය / Document date', 'document_date')}{field('කාර්යාලය හා ලිපිනය / Office and address', 'office_address')}
-                {field('අරමුදල් / Fund', 'fund')}{field('වැය ශීර්ෂය / Vote', 'vote')}{field('ස්ථානය / Location', 'location')}{field('දිනය / Programme date(s)', 'event_dates')}
+                {field('මාතෘකාව / Programme title', 'title')}{field('මගේ අංකය / Letter reference', 'letter_reference')}<label className="grid gap-1 text-sm">ලිපියේ දිනය / Document date<input className={input} type={form.document_date && !/^\d{4}-\d{2}-\d{2}$/.test(form.document_date) ? 'text' : 'date'} value={form.document_date} onChange={(e) => header('document_date', e.target.value)} /></label>{field('කාර්යාලය හා ලිපිනය / Office and address', 'office_address')}
+                <label className="grid gap-1 text-sm">අරමුදල් / Fund<input className={input} list="estimate-funds" value={form.fund} onChange={(e) => header('fund', e.target.value)} /><datalist id="estimate-funds">{fundOptions.map((item) => <option key={item.code} value={`${item.code} — ${item.name}`} />)}</datalist></label>
+                <label className="grid gap-1 text-sm">වැය ශීර්ෂය / Vote<input className={input} list="estimate-votes" value={form.vote} onChange={(e) => header('vote', e.target.value)} /><datalist id="estimate-votes">{voteOptions.map((item) => <option key={item.code} value={`${item.code} — ${item.description}`} />)}</datalist></label>{field('ස්ථානය / Location', 'location')}{field('දිනය / Programme date(s)', 'event_dates')}
             </div>
             <p className="text-sm text-muted-foreground">Check the example rates, then enter days or hours and the number of people. For another expense, select “Manual” and enter the amount. Scroll sideways on a small screen.</p>
             <div className="overflow-x-auto rounded border border-border">

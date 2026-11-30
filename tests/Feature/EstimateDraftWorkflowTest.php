@@ -36,7 +36,7 @@ class EstimateDraftWorkflowTest extends TestCase
     public function test_owner_can_save_and_edit_a_calculated_draft_with_history(): void
     {
         [$user, $link] = $this->director('ZONE-A');
-        $this->actingAs($user)->get('/estimates/create')->assertOk()->assertInertia(fn ($p) => $p->has('assignments', 1));
+        $this->actingAs($user)->get('/estimates/create')->assertOk()->assertInertia(fn ($p) => $p->has('assignments', 1)->where('defaultOfficeName', 'ZONE-A')->has('fundOptions')->has('voteOptions'));
         $this->post('/estimates', ['aip_activity_office_id' => $link, 'form' => $this->form()])->assertSessionHasNoErrors();
         $estimate = DB::table('estimates')->first();
         $this->assertSame('2027/ZONE-A/EST/0001', $estimate->reference);
