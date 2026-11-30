@@ -1,7 +1,7 @@
 export type EstimateRow = { description: string; mode: 'calculated' | 'manual'; rate: string; quantity: string; people: string; manual: string; amount_in_cents?: string | null };
 export type EstimateSection = { title: string; rows: EstimateRow[]; subtotal_in_cents?: string };
 export type EstimateForm = {
-    title: string; letter_reference: string; office_address: string; document_date: string;
+    circular_number?: string; title: string; letter_reference: string; office_address: string; document_date: string;
     fund: string; vote: string; location: string; event_dates: string; circular_paragraph: string;
     cash_expense?: string; cheque_expense?: string;
     prepared_text: string; prepared_date: string; recommended_text: string; recommended_date: string;
@@ -11,7 +11,7 @@ export type EstimateForm = {
 export const emptyRow = (description = ''): EstimateRow => ({ description, mode: 'calculated', rate: '', quantity: '', people: '', manual: '' });
 const sampleRow = (description: string, rate: string): EstimateRow => ({ ...emptyRow(description), rate });
 export const emptyEstimate = (circular: string): EstimateForm => ({
-    title: '', letter_reference: '', office_address: '', document_date: '', fund: '', vote: '', location: '', event_dates: '', circular_paragraph: circular, cash_expense: '', cheque_expense: '',
+    circular_number: '', title: '', letter_reference: '', office_address: '', document_date: '', fund: '', vote: '', location: '', event_dates: '', circular_paragraph: circular, cash_expense: '', cheque_expense: '',
     prepared_text: 'විෂය අධ්‍යක්ෂ', prepared_date: '', recommended_text: 'සහකාර අධ්‍යාපන අධ්‍යක්ෂ (සංවර්ධන)', recommended_date: '', approved_text: 'කලාප අධ්‍යාපන අධ්‍යක්ෂ', approved_date: '',
     sections: [
         { title: "සහභාගීවන්නන් සඳහා (එකතුව)", rows: [sampleRow("i. නේවාසික", "500"), sampleRow("ii. අනේවාසික", "400"), sampleRow("iii. කණිෂ්ඨ කාර්යය මණ්ඩල", "300")] },

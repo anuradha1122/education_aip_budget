@@ -3,13 +3,14 @@ import { cleanForSave, emptyEstimate, emptyRow, formatCents, lineAmount, type Es
 import { Head, router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
-type Assignment = { id: number; year: number; activity_number: string; description: string; office_code: string; office_name: string };
-type Props = { assignments: Assignment[]; defaultCircularParagraph: string; editEstimate?: { id: number; reference: string; form: EstimateForm } };
-type HeaderField = Exclude<keyof Omit<EstimateForm, 'sections' | 'total_in_cents' | 'incomplete'>, 'cash_expense' | 'cheque_expense'>;
+type Assignment = { id: number; year: number; activity_number: string; description: string; office_code: string; office_name: string; office_id: number };
+type OfficeTemplate = { circular_number: string; circular_paragraph: string; sections: EstimateForm['sections'] };
+type Props = { assignments: Assignment[]; officeTemplates?: Record<string, OfficeTemplate>; defaultCircularParagraph: string; editEstimate?: { id: number; reference: string; form: EstimateForm } };
+type HeaderField = Exclude<keyof Omit<EstimateForm, 'sections' | 'total_in_cents' | 'incomplete'>, 'cash_expense' | 'cheque_expense' | 'circular_number'>;
 const input = 'w-full min-w-0 rounded border border-input bg-background px-2 py-1.5 text-sm';
 const cell = 'border border-border p-1.5 align-top';
 
-export default function CreateEstimate({ assignments, defaultCircularParagraph, editEstimate }: Props) {
+export default function CreateEstimate({ assignments, defaultCircularParagraph, editEstimate, officeTemplates = {} }: Props) {
     const [form, setForm] = useState<EstimateForm>(() => editEstimate?.form ?? emptyEstimate(defaultCircularParagraph));
     const [assignment, setAssignment] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -19,6 +20,14 @@ export default function CreateEstimate({ assignments, defaultCircularParagraph, 
     function header(key: HeaderField, value: string) { setForm((current) => ({ ...current, [key]: value })); }
     function rowChange(group: number, index: number, change: Partial<EstimateRow>) {
         setForm((current) => ({ ...current, sections: current.sections.map((section, i) => i !== group ? section : { ...section, rows: section.rows.map((row, j) => j !== index ? row : { ...row, ...change }) }) }));
+    }
+    function selectAssignment(value: string) {
+        if (assignment && assignment !== value && !window.confirm('Changing office loads its template and replaces the current sections. Continue?')) return;
+        setAssignment(value);
+        const selected = assignments.find((item) => String(item.id) === value);
+        const template = selected && officeTemplates[String(selected.office_id)];
+        const base = emptyEstimate(defaultCircularParagraph);
+        setForm((current) => ({ ...current, sections: template?.sections ?? base.sections, circular_paragraph: template?.circular_paragraph ?? base.circular_paragraph, circular_number: template?.circular_number ?? '' }));
     }
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault(); setErrors({});
@@ -35,7 +44,7 @@ export default function CreateEstimate({ assignments, defaultCircularParagraph, 
         <form onSubmit={submit} className="mx-auto max-w-screen-2xl space-y-5 p-4 md:p-6">
             <h1 className="text-center text-2xl font-semibold">ඇස්තමේන්තුව / Estimate</h1>
             <p className="text-center text-sm text-muted-foreground">Draft · Rates are examples from the supplied spreadsheet and can be changed · Section names and descriptions can be edited</p>
-            {editEstimate ? <p>Reference: {editEstimate.reference}</p> : <label className="block text-sm">AIP activity and responsible office<select className={`${input} mt-1`} value={assignment} required onChange={(e) => setAssignment(e.target.value)}><option value="">Select an activity and office</option>{assignments.map((item) => <option key={item.id} value={item.id}>{item.year} — {item.activity_number} — {item.description} — {item.office_code} — {item.office_name}</option>)}</select></label>}
+            {editEstimate ? <p>Reference: {editEstimate.reference}</p> : <label className="block text-sm">AIP activity and responsible office<select className={`${input} mt-1`} value={assignment} required onChange={(e) => selectAssignment(e.target.value)}><option value="">Select an activity and office</option>{assignments.map((item) => <option key={item.id} value={item.id}>{item.year} — {item.activity_number} — {item.description} — {item.office_code} — {item.office_name}</option>)}</select></label>}
             {!editEstimate && assignments.length === 0 && <p>No eligible activity-office assignments in an open year are available.</p>}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
                 {field('මාතෘකාව / Programme title', 'title')}{field('මගේ අංකය / Letter reference', 'letter_reference')}{field('ලිපියේ දිනය / Document date', 'document_date')}{field('කාර්යාලය හා ලිපිනය / Office and address', 'office_address')}
@@ -64,6 +73,7 @@ export default function CreateEstimate({ assignments, defaultCircularParagraph, 
             <div className="grid gap-3 md:grid-cols-2">{(['cash_expense', 'cheque_expense'] as const).map((key) => <label key={key} className="grid gap-1 text-sm">{key === 'cash_expense' ? 'මුදලින් වියදම / Cash expense (Rs.)' : 'චෙක් මඟින් වියදම / Cheque expense (Rs.)'}<input className={input} inputMode="decimal" value={form[key] ?? ''} onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))} /></label>)}</div>
             <p className="text-sm text-muted-foreground">Cash and cheque amounts are entered separately; check that they match the estimate total.</p>
             {incomplete && <p className="text-sm">Incomplete calculated rows are excluded from the total.</p>}
+            <label className="grid gap-1 text-sm">Circular number<input className={input} maxLength={255} value={form.circular_number ?? ''} onChange={(e) => setForm((current) => ({ ...current, circular_number: e.target.value }))} /></label>
             {field('Circular statement', 'circular_paragraph', true)}
             <p className="text-sm text-muted-foreground">The following fields are draft text only; they do not record a signature or approval.</p>
             <div className="grid gap-3 md:grid-cols-3">

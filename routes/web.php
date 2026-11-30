@@ -460,3 +460,8 @@ Route::middleware(['auth', 'can:import-aip'])->group(function () {
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/estimate-templates', [\App\Http\Controllers\OfficeEstimateTemplateController::class, 'index'])->name('estimate-templates.index');
+    Route::put('/estimate-templates/{office}', [\App\Http\Controllers\OfficeEstimateTemplateController::class, 'update'])->whereNumber('office')->name('estimate-templates.update');
+});

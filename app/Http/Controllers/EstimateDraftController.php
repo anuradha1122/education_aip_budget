@@ -50,8 +50,10 @@ class EstimateDraftController extends Controller
             ->where('y.is_closed', false)->where('o.is_active', true)
             ->when($scope, fn ($q) => $q->where('ao.office_id', $scope->office_id)->where('ao.officer_id', $scope->officer_id))
             ->orderByDesc('y.year')->orderBy('a.activity_number')->orderBy('o.name')
-            ->get(['ao.id', 'y.year', 'a.activity_number', 'a.description', 'o.code as office_code', 'o.name as office_name']);
-        return Inertia::render('estimates/create', ['assignments' => $assignments,
+            ->get(['ao.id', 'y.year', 'a.activity_number', 'a.description', 'o.code as office_code', 'o.name as office_name', 'o.id as office_id']);
+        $templates = DB::table('office_estimate_templates')->whereIn('office_id', $assignments->pluck('office_id')->unique())->get(['office_id', 'template_data']);
+        $officeTemplates = $templates->mapWithKeys(fn ($item) => [(string) $item->office_id => json_decode($item->template_data, true, 512, JSON_THROW_ON_ERROR)]);
+        return Inertia::render('estimates/create', ['assignments' => $assignments, 'officeTemplates' => $officeTemplates,
             'defaultCircularParagraph' => DB::table('estimate_circular_settings')->where('id', 1)->value('rule_paragraph') ?? '']);
     }
 

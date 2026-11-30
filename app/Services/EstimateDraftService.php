@@ -19,6 +19,7 @@ class EstimateDraftService
             'document_date' => ['nullable', 'string', 'max:255'],
             'fund' => ['nullable', 'string', 'max:255'], 'vote' => ['nullable', 'string', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'], 'event_dates' => ['nullable', 'string', 'max:255'],
+            'circular_number' => ['nullable', 'string', 'max:255'],
             'circular_paragraph' => ['nullable', 'string', 'max:10000'],
             'cash_expense' => ['nullable', 'string', 'max:18'], 'cheque_expense' => ['nullable', 'string', 'max:18'],
             'prepared_text' => ['nullable', 'string', 'max:1000'], 'recommended_text' => ['nullable', 'string', 'max:1000'],
@@ -37,7 +38,7 @@ class EstimateDraftService
             'sections.*.rows.*.people' => ['nullable', 'string', 'max:7'],
             'sections.*.rows.*.manual' => ['nullable', 'string', 'max:18'],
         ])->validate();
-        foreach (['letter_reference', 'office_address', 'document_date', 'fund', 'vote', 'location', 'event_dates', 'circular_paragraph', 'prepared_text', 'prepared_date', 'recommended_text', 'recommended_date', 'approved_text', 'approved_date', 'cash_expense', 'cheque_expense'] as $key) {
+        foreach (['letter_reference', 'office_address', 'document_date', 'fund', 'vote', 'location', 'event_dates', 'circular_paragraph', 'prepared_text', 'prepared_date', 'recommended_text', 'recommended_date', 'approved_text', 'approved_date', 'cash_expense', 'cheque_expense', 'circular_number'] as $key) {
             $data[$key] = $data[$key] ?? '';
         }
         foreach (['cash_expense', 'cheque_expense'] as $key) {

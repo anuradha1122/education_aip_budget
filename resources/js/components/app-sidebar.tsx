@@ -86,6 +86,10 @@ export function AppSidebar() {
         });
     }
 
+    if (permissions?.manage_estimate_templates) {
+        mainNavItems.push({ title: 'Estimate templates', url: '/estimate-templates', icon: LayoutGrid });
+    }
+
     if (permissions?.view_aip_register) {
         mainNavItems.push({
             title: 'AIP activities',
