@@ -9,7 +9,7 @@ type PageLink = { url: string | null; label: string; active: boolean };
 type Props = { officers: Officer[]; subjects: Subject[]; assignments: { data: Assignment[]; links: PageLink[] } };
 
 export default function OfficerSubjectAssignments({ officers, subjects, assignments }: Props) {
-    const { data, setData, post, processing, errors, recentlySuccessful } = useForm({ officer_id: '', subject_id: '' });
+    const { data, setData, post, processing, errors, recentlySuccessful, reset } = useForm({ officer_id: '', subject_id: '' });
     const [endError, setEndError] = useState('');
     const [endingId, setEndingId] = useState<number | null>(null);
     function endAssignment(id: number) {
@@ -25,7 +25,7 @@ export default function OfficerSubjectAssignments({ officers, subjects, assignme
     const availableSubjects = selectedOfficer ? subjects.filter((subject) => String(subject.office_id) === String(selectedOfficer.office_id)) : [];
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        post('/officer-subject-assignments');
+        post('/officer-subject-assignments', { onSuccess: () => reset() });
     }
     return <AppLayout breadcrumbs={[{ title: 'Dashboard', href: '/dashboard' }, { title: 'Officer subject assignments', href: '/officer-subject-assignments' }]}>
         <Head title="Officer subject assignments" />
