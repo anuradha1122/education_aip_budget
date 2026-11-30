@@ -58,4 +58,48 @@ class OfficeEstimateTemplateTest extends TestCase
         $this->put('/estimate-templates/'.$one, $this->input(1))->assertForbidden();
         $this->assertDatabaseCount('office_estimate_templates', 2);
     }
+    public function test_new_estimate_receives_only_its_office_template_and_saved_draft_keeps_its_snapshot(): void
+    {
+        $one = $this->office('ONE'); $two = $this->office('TWO');
+        $directorOne = $this->scopedUser($one, 'subject_director');
+        $directorTwo = $this->scopedUser($two, 'subject_director');
+        $inputOne = $this->input();
+        $inputOne['template']['circular_number'] = 'CIRC-ONE';
+        $inputOne['template']['sections'][0]['rows'][0]['rate'] = '500';
+        $inputTwo = $this->input();
+        $inputTwo['template']['circular_number'] = 'CIRC-TWO';
+        $inputTwo['template']['sections'][0]['rows'][0]['rate'] = '900';
+        $this->actingAs($directorOne)->put('/estimate-templates/'.$one, $inputOne)->assertSessionHasNoErrors();
+        $this->actingAs($directorTwo)->put('/estimate-templates/'.$two, $inputTwo)->assertSessionHasNoErrors();
+
+        $year = DB::table('financial_years')->insertGetId(['year' => 2027, 'start_date' => '2027-01-01', 'end_date' => '2027-12-31', 'is_closed' => false, 'created_at' => now(), 'updated_at' => now()]);
+        $activity = DB::table('aip_activities')->insertGetId(['financial_year_id' => $year, 'activity_number' => '100', 'description' => 'Activity', 'created_at' => now(), 'updated_at' => now()]);
+        $officerOne = DB::table('user_officer_links')->where('user_id', $directorOne->id)->value('officer_id');
+        $officerTwo = DB::table('user_officer_links')->where('user_id', $directorTwo->id)->value('officer_id');
+        $linkOne = DB::table('aip_activity_offices')->insertGetId(['aip_activity_id' => $activity, 'office_id' => $one, 'officer_id' => $officerOne, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('aip_activity_offices')->insert(['aip_activity_id' => $activity, 'office_id' => $two, 'officer_id' => $officerTwo, 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($directorOne)->get('/estimates/create')->assertOk()->assertInertia(fn ($p) => $p
+            ->has('assignments', 1)->where('assignments.0.id', $linkOne)
+            ->where('officeTemplates.'.$one.'.circular_number', 'CIRC-ONE')
+            ->where('officeTemplates.'.$one.'.sections.0.rows.0.rate', '500')
+            ->missing('officeTemplates.'.$two));
+
+        $savedTemplate = json_decode(DB::table('office_estimate_templates')->where('office_id', $one)->value('template_data'), true);
+        $form = $savedTemplate; $form['title'] = 'Saved draft';
+        $this->post('/estimates', ['aip_activity_office_id' => $linkOne, 'form' => $form])->assertSessionHasNoErrors();
+        $estimateId = DB::table('estimates')->value('id');
+        $before = DB::table('estimates')->where('id', $estimateId)->value('form_data');
+        $revised = $this->input(1);
+        $revised['template']['circular_number'] = 'CIRC-UPDATED';
+        $revised['template']['sections'][0]['rows'][0]['rate'] = '750';
+        $this->put('/estimate-templates/'.$one, $revised)->assertSessionHasNoErrors();
+        $this->assertSame($before, DB::table('estimates')->where('id', $estimateId)->value('form_data'));
+        $this->get('/estimates/create')->assertOk()->assertInertia(fn ($p) => $p
+            ->where('officeTemplates.'.$one.'.circular_number', 'CIRC-UPDATED')
+            ->where('officeTemplates.'.$one.'.sections.0.rows.0.rate', '750')
+            ->missing('officeTemplates.'.$two));
+        $this->actingAs($directorTwo)->get('/estimates/create')->assertOk()->assertInertia(fn ($p) => $p
+            ->where('officeTemplates.'.$two.'.circular_number', 'CIRC-TWO')->missing('officeTemplates.'.$one));
+    }
+
 }
