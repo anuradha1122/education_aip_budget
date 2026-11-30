@@ -398,6 +398,7 @@ Route::middleware(['auth', 'can:access-estimate-drafts'])->group(function () {
     Route::get('/estimates/create', [\App\Http\Controllers\EstimateDraftController::class, 'create'])->name('estimates.create');
     Route::post('/estimates', [\App\Http\Controllers\EstimateDraftController::class, 'store'])->name('estimates.store');
     Route::get('/estimates/{id}', [\App\Http\Controllers\EstimateDraftController::class, 'show'])->whereNumber('id')->name('estimates.show');
+    Route::get('/estimates/{id}/print', [\App\Http\Controllers\EstimateDraftController::class, 'printDraft'])->whereNumber('id')->name('estimates.print');
     Route::get('/estimates/{id}/edit', [\App\Http\Controllers\EstimateDraftController::class, 'edit'])->whereNumber('id')->name('estimates.edit');
     Route::put('/estimates/{id}', [\App\Http\Controllers\EstimateDraftController::class, 'update'])->whereNumber('id')->name('estimates.update');
 });

@@ -85,4 +85,25 @@ class EstimateDraftWorkflowTest extends TestCase
         $this->post('/estimates', ['aip_activity_office_id' => $link, 'form' => $this->form()])->assertSessionHasErrors('aip_activity_office_id');
         $this->assertDatabaseCount('estimates', 1);
     }
+    public function test_print_view_is_scoped_and_uses_saved_multilingual_draft_values(): void
+    {
+        [$owner, $link] = $this->director('ZONE-A');
+        [$other] = $this->director('ZONE-B');
+        $form = $this->form();
+        $form['title'] = 'වැඩසටහන / நிகழ்ச்சி / Programme';
+        $form['sections'][0]['rows'][0]['description'] = 'දේශන / விரிவுரை / Lecture';
+        $this->actingAs($owner)->post('/estimates', ['aip_activity_office_id' => $link, 'form' => $form])->assertSessionHasNoErrors();
+        $estimate = DB::table('estimates')->first();
+        $this->get('/estimates/'.$estimate->id.'/print')->assertOk()->assertInertia(fn ($p) => $p
+            ->component('estimates/print')->where('estimate.reference', $estimate->reference)->where('estimate.activity_number', 'ZONE-A')
+            ->where('form.title', 'වැඩසටහන / நிகழ்ச்சி / Programme')
+            ->where('form.sections.0.rows.0.description', 'දේශන / விரிவுரை / Lecture')
+            ->where('form.total_in_cents', '1081475'));
+        $this->actingAs($other)->get('/estimates/'.$estimate->id.'/print')->assertForbidden();
+        $admin = User::factory()->create(); $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin)->get('/estimates/'.$estimate->id.'/print')->assertOk();
+        auth()->logout();
+        $this->get('/estimates/'.$estimate->id.'/print')->assertRedirect(route('login'));
+    }
+
 }

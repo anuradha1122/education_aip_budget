@@ -8,7 +8,7 @@ export default function EstimateDraftShow({ estimate, form, canEdit }: Props) {
         <Head title="Estimate draft" /><div className="space-y-5 p-4 md:p-6">
         <h1 className="text-2xl font-semibold">ඇස්තමේන්තුව — Draft</h1>
         <p>Reference: {estimate.reference}</p><p>This is a draft. Text in the signature sections does not constitute approval.</p>
-        <div className="flex gap-4"><Link className="underline" href="/estimates">Back to estimates</Link>{canEdit && <Link className="underline" href={`/estimates/${estimate.id}/edit`}>Edit draft</Link>}</div>
+        <div className="flex gap-4"><Link className="underline" href="/estimates">Back to estimates</Link><Link className="underline" href={`/estimates/${estimate.id}/print`}>Print / Save as PDF</Link>{canEdit && <Link className="underline" href={`/estimates/${estimate.id}/edit`}>Edit draft</Link>}</div>
         <div className="grid gap-2 md:grid-cols-2"><p>මාතෘකාව / Title: {form.title}</p><p>මගේ අංකය / Letter reference: {form.letter_reference || '—'}</p>
         <p className="whitespace-pre-wrap">Office and address: {form.office_address || '—'}</p><p>Document date: {form.document_date || '—'}</p>
         <p>අරමුදල් / Fund: {form.fund || '—'}</p><p>වැය ශීර්ෂය / Vote: {form.vote || '—'}</p><p>ස්ථානය / Location: {form.location || '—'}</p><p>දිනය / Programme date(s): {form.event_dates || '—'}</p></div>

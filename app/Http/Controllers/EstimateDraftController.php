@@ -115,6 +115,21 @@ class EstimateDraftController extends Controller
         return Inertia::render('estimates/show', ['estimate' => $estimate, 'items' => $items, 'totalInCents' => (string) $calculator->total($amounts->all())]);
     }
 
+    public function printDraft(Request $request, int $id)
+    {
+        $estimate = DB::table('estimates')->where('id', $id)->first();
+        abort_if(! $estimate, 404);
+        abort_unless($this->mayRead($request, $estimate), 403);
+        abort_if($estimate->form_data === null, 404);
+        $form = json_decode($estimate->form_data, true, 512, JSON_THROW_ON_ERROR);
+        $activityNumber = DB::table('aip_activity_offices as ao')
+            ->join('aip_activities as a', 'a.id', '=', 'ao.aip_activity_id')
+            ->where('ao.id', $estimate->aip_activity_office_id)->value('a.activity_number');
+        return Inertia::render('estimates/print', ['estimate' => [
+            'id' => $estimate->id, 'reference' => $estimate->reference, 'activity_number' => $activityNumber,
+        ], 'form' => $form]);
+    }
+
     public function edit(Request $request, int $id)
     {
         $estimate = DB::table('estimates')->where('id', $id)->first();
