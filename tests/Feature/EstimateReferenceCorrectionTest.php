@@ -47,4 +47,29 @@ class EstimateReferenceCorrectionTest extends TestCase
         $this->assertDatabaseCount('estimate_reference_corrections', 0);
         $this->actingAs(User::factory()->create())->get('/estimate-references')->assertForbidden();
     }
+    public function test_history_is_scoped_and_shows_the_recorded_actor_and_reason(): void
+    {
+        [$one, , , $a] = $this->fixture('ONE'); [$two, , , $b] = $this->fixture('TWO');
+        $actor = User::factory()->create(['name' => 'Test Administrator']);
+        foreach ([$a, $b] as $item) {
+            DB::table('estimate_reference_corrections')->insert([
+                'estimate_id' => $item['id'], 'actor_id' => $actor->id,
+                'old_reference' => $item['reference'], 'new_reference' => $item['reference'].'-new',
+                'reason' => 'Recorded reason', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $zonal = User::factory()->create();
+        DB::table('user_access_assignments')->insert(['user_id' => $zonal->id, 'role' => 'zonal_admin', 'office_id' => $one, 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($zonal)->get('/estimate-references/history')->assertOk()->assertInertia(fn ($p) => $p
+            ->component('estimate-references/history')->has('events.data', 1)
+            ->where('events.data.0.old_reference', $a['reference'])->where('events.data.0.actor_name', 'Test Administrator')
+            ->where('events.data.0.reason', 'Recorded reason'));
+        $admin = User::factory()->create(); $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin)->get('/estimate-references/history')->assertOk()->assertInertia(fn ($p) => $p->has('events.data', 2));
+        $this->actingAs(User::factory()->create())->get('/estimate-references/history')->assertForbidden();
+        $this->get('/estimate-references/history?office_id='.$two)->assertForbidden();
+        auth()->logout();
+        $this->get('/estimate-references/history')->assertRedirect(route('login'));
+    }
+
 }

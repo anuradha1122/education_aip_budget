@@ -468,5 +468,6 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/estimate-references', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'index'])->name('estimate-references.index');
+    Route::get('/estimate-references/history', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'history'])->name('estimate-references.history');
     Route::put('/estimate-references/{id}', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'update'])->whereNumber('id')->name('estimate-references.update');
 });

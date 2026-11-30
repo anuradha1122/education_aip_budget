@@ -28,6 +28,22 @@ class EstimateReferenceCorrectionController extends Controller
         return Inertia::render('estimate-references/index', ['estimates' => $q->paginate(20, ['e.id', 'e.reference', 'e.title', 'o.name as office_name'])]);
     }
 
+    public function history(Request $request)
+    {
+        $scope = $this->scope($request);
+        $query = DB::table('estimate_reference_corrections as c')
+            ->join('estimates as e', 'e.id', '=', 'c.estimate_id')
+            ->join('aip_activity_offices as ao', 'ao.id', '=', 'e.aip_activity_office_id')
+            ->join('offices as o', 'o.id', '=', 'ao.office_id')
+            ->join('users as actor', 'actor.id', '=', 'c.actor_id');
+        if ($scope && $scope->role === 'zonal_admin') $query->where('ao.office_id', $scope->office_id);
+        $events = $query->orderByDesc('c.id')->paginate(20, [
+            'c.id', 'c.estimate_id', 'e.title as estimate_title', 'o.name as office_name',
+            'actor.name as actor_name', 'c.old_reference', 'c.new_reference', 'c.reason', 'c.created_at',
+        ]);
+        return Inertia::render('estimate-references/history', ['events' => $events]);
+    }
+
     public function update(Request $request, int $id)
     {
         $scope = $this->scope($request);
