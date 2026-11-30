@@ -376,45 +376,6 @@ Route::middleware(['auth', 'can:manage-organisational-data'])->group(function ()
         'store',
     ])->name('programme-types.import.store');
 
-    Route::get('/expense-categories', [
-        \App\Http\Controllers\ExpenseCategoryController::class,
-        'index',
-    ])->name('expense-categories.index');
-
-    Route::post('/expense-categories', [
-        \App\Http\Controllers\ExpenseCategoryController::class,
-        'store',
-    ])->name('expense-categories.store');
-
-    Route::put('/expense-categories/{expenseCategory}', [
-        \App\Http\Controllers\ExpenseCategoryController::class,
-        'update',
-    ])->name('expense-categories.update');
-
-    Route::get('/expense-categories/import/template', [
-        \App\Http\Controllers\ExpenseCategoryImportTemplateController::class,
-        'download',
-    ])->name('expense-categories.import.template');
-
-    Route::get('/expense-categories/import', [
-        \App\Http\Controllers\ExpenseCategoryImportController::class,
-        'index',
-    ])->name('expense-categories.import.index');
-
-    Route::post('/expense-categories/import/validate', [
-        \App\Http\Controllers\ExpenseCategoryImportController::class,
-        'validateFile',
-    ])->name('expense-categories.import.validate');
-
-    Route::post('/expense-categories/import', [
-        \App\Http\Controllers\ExpenseCategoryImportController::class,
-        'store',
-    ])->name('expense-categories.import.store');
-
-    Route::get('/expense-categories/audit', [
-        \App\Http\Controllers\ExpenseCategoryAuditController::class,
-        'index',
-    ])->name('expense-categories.audit');
 
 });
 
@@ -429,21 +390,16 @@ Route::middleware(['auth', 'can:manage-master-data'])->group(function () {
         'update',
     ])->name('estimate-circular-settings.update');
 
-    Route::get('/estimates/create', [
-        \App\Http\Controllers\EstimateController::class,
-        'create',
-    ])->name('estimates.create');
 
-    Route::post('/estimates', [
-        \App\Http\Controllers\EstimateController::class,
-        'store',
-    ])->name('estimates.store');
+});
 
-    Route::get('/estimates/{id}', [
-        \App\Http\Controllers\EstimateController::class,
-        'show',
-    ])->name('estimates.show');
-
+Route::middleware(['auth', 'can:access-estimate-drafts'])->group(function () {
+    Route::get('/estimates', [\App\Http\Controllers\EstimateDraftController::class, 'index'])->name('estimates.index');
+    Route::get('/estimates/create', [\App\Http\Controllers\EstimateDraftController::class, 'create'])->name('estimates.create');
+    Route::post('/estimates', [\App\Http\Controllers\EstimateDraftController::class, 'store'])->name('estimates.store');
+    Route::get('/estimates/{id}', [\App\Http\Controllers\EstimateDraftController::class, 'show'])->whereNumber('id')->name('estimates.show');
+    Route::get('/estimates/{id}/edit', [\App\Http\Controllers\EstimateDraftController::class, 'edit'])->whereNumber('id')->name('estimates.edit');
+    Route::put('/estimates/{id}', [\App\Http\Controllers\EstimateDraftController::class, 'update'])->whereNumber('id')->name('estimates.update');
 });
 
 Route::middleware(['auth', 'can:manage-organisational-data'])->group(function () {

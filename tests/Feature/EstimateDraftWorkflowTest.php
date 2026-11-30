@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class EstimateDraftWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function director(string $code): array
+    {
+        $year = DB::table('financial_years')->where('year', 2027)->value('id') ?? DB::table('financial_years')->insertGetId(['year' => 2027, 'start_date' => '2027-01-01', 'end_date' => '2027-12-31', 'is_closed' => false, 'created_at' => now(), 'updated_at' => now()]);
+        $office = DB::table('offices')->insertGetId(['code' => $code, 'name' => $code, 'type' => 'zonal', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $designation = DB::table('designations')->insertGetId(['code' => $code, 'name' => 'Director', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $officer = DB::table('officers')->insertGetId(['office_id' => $office, 'designation_id' => $designation, 'name' => $code, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $user = User::factory()->create();
+        DB::table('user_access_assignments')->insert(['user_id' => $user->id, 'role' => 'subject_director', 'office_id' => $office, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('user_officer_links')->insert(['user_id' => $user->id, 'officer_id' => $officer, 'created_at' => now(), 'updated_at' => now()]);
+        $activity = DB::table('aip_activities')->insertGetId(['financial_year_id' => $year, 'activity_number' => $code, 'description' => 'Activity', 'created_at' => now(), 'updated_at' => now()]);
+        $link = DB::table('aip_activity_offices')->insertGetId(['aip_activity_id' => $activity, 'office_id' => $office, 'officer_id' => $officer, 'created_at' => now(), 'updated_at' => now()]);
+        return [$user, $link, $year];
+    }
+
+    private function form(): array
+    {
+        return ['title' => 'Draft', 'fund' => null, 'sections' => [['title' => 'Expenses', 'rows' => [
+            ['description' => 'Lecture', 'mode' => 'calculated', 'rate' => '1200.50', 'quantity' => '4.50', 'people' => '2', 'manual' => null],
+            ['description' => 'Other', 'mode' => 'manual', 'rate' => null, 'quantity' => null, 'people' => null, 'manual' => '10.25'],
+        ]]]];
+    }
+
+    public function test_owner_can_save_and_edit_a_calculated_draft_with_history(): void
+    {
+        [$user, $link] = $this->director('ZONE-A');
+        $this->actingAs($user)->get('/estimates/create')->assertOk()->assertInertia(fn ($p) => $p->has('assignments', 1));
+        $this->post('/estimates', ['aip_activity_office_id' => $link, 'form' => $this->form()])->assertSessionHasNoErrors();
+        $estimate = DB::table('estimates')->first();
+        $this->assertSame('2027/ZONE-A/EST/0001', $estimate->reference);
+        $form = json_decode($estimate->form_data, true);
+        $this->assertSame('1081475', $form['total_in_cents']);
+        $this->assertSame('', $form['fund']);
+        $this->assertSame('', $form['sections'][0]['rows'][0]['manual']);
+        $this->get('/estimates/'.$estimate->id.'/edit')->assertOk();
+        $changed = $this->form(); $changed['title'] = 'Updated draft';
+        $this->put('/estimates/'.$estimate->id, ['form' => $changed])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('estimates', ['id' => $estimate->id, 'title' => 'Updated draft', 'reference' => $estimate->reference]);
+        $this->assertDatabaseCount('estimate_draft_events', 2);
+    }
+
+    public function test_directors_are_restricted_to_their_own_assignment_and_draft(): void
+    {
+        [$owner, $link] = $this->director('ZONE-A');
+        [$other, $otherLink] = $this->director('ZONE-B');
+        $this->actingAs($owner)->post('/estimates', ['aip_activity_office_id' => $otherLink, 'form' => $this->form()])->assertForbidden();
+        $this->post('/estimates', ['aip_activity_office_id' => $link, 'form' => $this->form()])->assertSessionHasNoErrors();
+        $id = DB::table('estimates')->value('id');
+        $this->actingAs($other)->get('/estimates/'.$id)->assertForbidden();
+        $this->put('/estimates/'.$id, ['form' => $this->form()])->assertForbidden();
+        $this->assertDatabaseCount('estimate_draft_events', 1);
+    }
+
+    public function test_example_rate_without_quantities_is_not_an_incomplete_line(): void
+    {
+        $form = $this->form();
+        $form['sections'][0]['rows'] = [['description' => 'Example', 'mode' => 'calculated', 'rate' => '500', 'quantity' => '', 'people' => '', 'manual' => '']];
+        $form['cash_expense'] = '10.25';
+        $prepared = app(\App\Services\EstimateDraftService::class)->prepare($form);
+        $this->assertFalse($prepared['incomplete']);
+        $this->assertSame('0', $prepared['total_in_cents']);
+        $this->assertSame('10.25', $prepared['cash_expense']);
+    }
+
+    public function test_closed_year_blocks_new_and_updated_drafts(): void
+    {
+        [$user, $link, $year] = $this->director('ZONE-A');
+        $this->actingAs($user)->post('/estimates', ['aip_activity_office_id' => $link, 'form' => $this->form()])->assertSessionHasNoErrors();
+        $id = DB::table('estimates')->value('id');
+        DB::table('financial_years')->where('id', $year)->update(['is_closed' => true]);
+        $this->get('/estimates/'.$id.'/edit')->assertForbidden();
+        $this->put('/estimates/'.$id, ['form' => $this->form()])->assertSessionHasErrors('form');
+        $this->post('/estimates', ['aip_activity_office_id' => $link, 'form' => $this->form()])->assertSessionHasErrors('aip_activity_office_id');
+        $this->assertDatabaseCount('estimates', 1);
+    }
+}

@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             ],
 
             'permissions' => [
+                'access_estimate_drafts' => $request->user()?->can('access-estimate-drafts') ?? false,
                 'manage_organisational_data' => $request->user()?->can('manage-organisational-data') ?? false,
                 'manage_user_accounts' => $request->user()?->can('manage-user-accounts') ?? false,
                 'manage_master_data' => $request->user()?->can('manage-master-data') ?? false,

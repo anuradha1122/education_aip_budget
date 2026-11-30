@@ -1,0 +1,9 @@
+# Editable estimate draft
+
+The draft form starts with editable sections based on the supplied Estimate Format 2.xlsx in spreadsheet order, preserving the text and using the spreadsheet rates as editable examples. The examples require confirmation before operational use. Cash and cheque amounts are recorded separately and must be checked against the total by the user. A row can use a calculated rate × days/hours × people or a manual amount; the server recalculates totals in cents and rounds half up. Blank or partial calculated rows are excluded from totals and flagged as incomplete.
+
+New drafts store the form, rows, totals and signature-area text in the estimate's `form_data` JSON and write created/updated snapshots to `estimate_draft_events`. `estimate_items` remains the legacy prototype representation; integrations must explicitly support the new JSON representation. Existing estimates and expense category records remain in place. Text entered in a signature area is not a signature or approval. This implementation does not create a PDF, submission, approval, translation, or reference correction workflow.
+
+A subject director can create a draft only against an AIP activity-office link assigned to their active linked officer and office, and can edit only their own draft while its financial year is open. System administrators retain access to the prototype and can see drafts. These initial rules are not a complete estimate permissions policy; reference corrections and other administrator privileges require the later estimate workflow. The separate expense category routes and sidebar item are retired.
+
+The migration adds draft fields and audit records; it does not move or delete historical categories or legacy estimates. Test and review on a copy of the database before applying to an operational system.

@@ -94,12 +94,8 @@ export function AppSidebar() {
         });
     }
 
-    if (permissions?.manage_organisational_data) {
-        mainNavItems.push({
-            title: 'Expense Categories',
-            url: '/expense-categories',
-            icon: LayoutGrid,
-        });
+    if (permissions?.access_estimate_drafts) {
+        mainNavItems.push({ title: 'Estimates', url: '/estimates', icon: LayoutGrid });
     }
 
     if (permissions?.manage_organisational_data) {

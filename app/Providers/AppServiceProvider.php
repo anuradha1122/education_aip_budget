@@ -28,6 +28,12 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('manage-user-accounts', fn (User $user): bool => app(\App\Services\UserManagementScope::class)->forUser($user) !== null);
 
+        Gate::define('access-estimate-drafts', function (User $user): bool {
+            if ((bool) $user->is_admin) return true;
+            $scope = app(\App\Services\AipRegisterScope::class)->forUser($user);
+            return $scope !== null && $scope->role === 'subject_director';
+        });
+
         Gate::define('manage-financial-years', function (User $user): bool {
             if ((bool) $user->is_admin) {
                 return true;

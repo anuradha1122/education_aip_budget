@@ -20,7 +20,7 @@ class ProvincialMasterDataAccessTest extends TestCase
         $this->actingAs($user)->get('/offices')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('permissions.manage_organisational_data', true)
             ->where('permissions.manage_master_data', false));
-        foreach (['/funds', '/votes', '/subjects', '/designations', '/officers', '/programme-types', '/expense-categories', '/officer-subject-assignments', '/office-audit', '/offices/import', '/offices/export/excel'] as $url) {
+        foreach (['/funds', '/votes', '/subjects', '/designations', '/officers', '/programme-types', '/officer-subject-assignments', '/office-audit', '/offices/import', '/offices/export/excel'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->post('/offices', [])->assertSessionHasErrors();
@@ -56,13 +56,13 @@ class ProvincialMasterDataAccessTest extends TestCase
 
     public function test_master_routes_are_separate_from_sensitive_routes(): void
     {
-        foreach (['offices.index', 'offices.store', 'offices.import.validate', 'offices.export.pdf', 'funds.index', 'votes.index', 'subjects.index', 'officers.index', 'designations.index', 'programme-types.index', 'expense-categories.index', 'officer-subject-assignments.index'] as $name) {
+        foreach (['offices.index', 'offices.store', 'offices.import.validate', 'offices.export.pdf', 'funds.index', 'votes.index', 'subjects.index', 'officers.index', 'designations.index', 'programme-types.index', 'officer-subject-assignments.index'] as $name) {
             $this->assertContains('can:manage-organisational-data', Route::getRoutes()->getByName($name)->gatherMiddleware(), $name);
         }
         foreach (['user-management.index', 'user-management.store'] as $name) {
             $this->assertContains('can:manage-user-accounts', Route::getRoutes()->getByName($name)->gatherMiddleware(), $name);
         }
-        $this->assertContains('can:manage-master-data', Route::getRoutes()->getByName('estimates.create')->gatherMiddleware());
+        $this->assertContains('can:access-estimate-drafts', Route::getRoutes()->getByName('estimates.create')->gatherMiddleware());
         $this->assertContains('can:import-aip', Route::getRoutes()->getByName('aip-activities.import.index')->gatherMiddleware());
     }
 }
