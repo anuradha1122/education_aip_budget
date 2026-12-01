@@ -21,3 +21,19 @@ cache behaviour and database concurrency require deployment verification.
 
 Other financial workflows must enforce the year status; this feature alone
 does not prove that every current or future financial action is protected.
+
+## Deployment reminder
+
+The scheduler has not been configured on the production server yet.
+
+Before launch, configure the production server to run
+`php artisan schedule:run` every minute using the project directory and the
+server's PHP executable. Use the server's scheduler: Windows Task Scheduler
+on Windows or cron on Linux.
+
+Verify the server clock, Sri Lanka date boundary, scheduler execution, logs
+and automatic-close audit event in the deployed environment. Review overdue
+open years before enabling the scheduler.
+
+A scheduler configured on a developer's computer does not configure the
+production server.
