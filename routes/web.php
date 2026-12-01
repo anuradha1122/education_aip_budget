@@ -398,6 +398,7 @@ Route::middleware(['auth', 'can:access-estimate-drafts'])->group(function () {
     Route::get('/estimates/create', [\App\Http\Controllers\EstimateDraftController::class, 'create'])->name('estimates.create');
     Route::post('/estimates', [\App\Http\Controllers\EstimateDraftController::class, 'store'])->name('estimates.store');
     Route::get('/estimates/{id}', [\App\Http\Controllers\EstimateDraftController::class, 'show'])->whereNumber('id')->name('estimates.show');
+    Route::post('/estimates/{id}/submit', [\App\Http\Controllers\EstimateApprovalController::class, 'submit'])->whereNumber('id')->name('estimates.submit');
     Route::get('/estimates/{id}/print', [\App\Http\Controllers\EstimateDraftController::class, 'printDraft'])->whereNumber('id')->name('estimates.print');
     Route::get('/estimates/{id}/edit', [\App\Http\Controllers\EstimateDraftController::class, 'edit'])->whereNumber('id')->name('estimates.edit');
     Route::put('/estimates/{id}', [\App\Http\Controllers\EstimateDraftController::class, 'update'])->whereNumber('id')->name('estimates.update');
@@ -471,4 +472,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/estimate-references', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'index'])->name('estimate-references.index');
     Route::get('/estimate-references/history', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'history'])->name('estimate-references.history');
     Route::put('/estimate-references/{id}', [\App\Http\Controllers\EstimateReferenceCorrectionController::class, 'update'])->whereNumber('id')->name('estimate-references.update');
+});
+
+Route::middleware(['auth', 'can:manage-estimate-approvals'])->group(function () {
+    Route::get('/estimate-approvals', [\App\Http\Controllers\EstimateApprovalController::class, 'index'])->name('estimate-approvals.index');
+    Route::get('/estimate-approvals/{id}', [\App\Http\Controllers\EstimateApprovalController::class, 'show'])->whereNumber('id')->name('estimate-approvals.show');
+    Route::post('/estimate-approvals/{id}/decision', [\App\Http\Controllers\EstimateApprovalController::class, 'decision'])->whereNumber('id')->name('estimate-approvals.decision');
 });

@@ -1,14 +1,21 @@
 import AppLayout from '@/layouts/app-layout';
 import { formatCents, type EstimateForm } from '@/lib/estimate-form';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { formatSriLankaTime } from '@/lib/sri-lanka-time';
 
-type Props = { estimate: { id: number; reference: string; draft_status: string }; form: EstimateForm; canEdit: boolean };
-export default function EstimateDraftShow({ estimate, form, canEdit }: Props) {
+type Event = { id: number; action: string; actor: string; reason: string | null; created_at: string };
+type Props = { estimate: { id: number; reference: string; draft_status: string }; form: EstimateForm; canEdit: boolean; canSubmit?: boolean; adminReview?: boolean; canDecide?: boolean; workflowEvents?: Event[] };
+export default function EstimateDraftShow({ estimate, form, canEdit, canSubmit, adminReview, canDecide, workflowEvents = [] }: Props) {
+    const submission = useForm({});
+    const decision = useForm({ decision: 'approve', reason: '' });
     return <AppLayout breadcrumbs={[{ title: 'Estimates', href: '/estimates' }, { title: 'Estimate draft', href: `/estimates/${estimate.id}` }]}>
         <Head title="Estimate draft" /><div className="space-y-5 p-4 md:p-6">
-        <h1 className="text-2xl font-semibold">ඇස්තමේන්තුව — Draft</h1>
-        <p>Reference: {estimate.reference}</p><p>This is a draft. Text in the signature sections does not constitute approval.</p>
-        <div className="flex gap-4"><Link className="underline" href="/estimates">Back to estimates</Link><Link className="underline" href={`/estimates/${estimate.id}/print`}>Print / Save as PDF</Link>{canEdit && <Link className="underline" href={`/estimates/${estimate.id}/edit`}>Edit draft</Link>}</div>
+        <h1 className="text-2xl font-semibold">ඇස්තමේන්තුව</h1>
+        <p>Reference: {estimate.reference}</p><p>Status: {estimate.draft_status}</p>
+        <div className="flex gap-4"><Link className="underline" href={adminReview ? '/estimate-approvals' : '/estimates'}>Back to estimates</Link>{!adminReview && <Link className="underline" href={`/estimates/${estimate.id}/print`}>Print / Save as PDF</Link>}{canEdit && <Link className="underline" href={`/estimates/${estimate.id}/edit`}>Edit draft</Link>}</div>
+        {canSubmit && <form onSubmit={(e) => { e.preventDefault(); submission.post(`/estimates/${estimate.id}/submit`); }}><button className="rounded border px-3 py-2" disabled={submission.processing}>Submit for approval</button>{(submission.errors as Record<string, string>).decision && <p>{(submission.errors as Record<string, string>).decision}</p>}</form>}
+        {canDecide && <form className="space-y-2 rounded border p-3" onSubmit={(e) => { e.preventDefault(); decision.post(`/estimate-approvals/${estimate.id}/decision`); }}><label className="block">Decision <select value={decision.data.decision} onChange={(e) => decision.setData('decision', e.target.value)} className="ml-2 rounded border bg-transparent p-2"><option value="approve" style={{ color: '#111827', backgroundColor: '#ffffff' }}>Approve</option><option value="return" style={{ color: '#111827', backgroundColor: '#ffffff' }}>Return for correction</option></select></label><label className="block">Reason {decision.data.decision === 'return' && '(required)'} <textarea className="block w-full rounded border bg-transparent p-2" value={decision.data.reason} onChange={(e) => decision.setData('reason', e.target.value)} /></label>{decision.errors.reason && <p>{decision.errors.reason}</p>}{decision.errors.decision && <p>{decision.errors.decision}</p>}<button className="rounded border px-3 py-2" disabled={decision.processing}>Save decision</button></form>}
+        {workflowEvents.length > 0 && <section><h2 className="font-semibold">Approval history</h2>{workflowEvents.map((event) => <p key={event.id}>{event.action} — {event.actor} — {formatSriLankaTime(event.created_at)}{event.reason && ` — ${event.reason}`}</p>)}</section>}
         <div className="grid gap-2 md:grid-cols-2"><p>මාතෘකාව / Title: {form.title}</p><p>මගේ අංකය / Letter reference: {form.letter_reference || '—'}</p>
         <p className="whitespace-pre-wrap">Office and address: {form.office_address || '—'}</p><p>Document date: {form.document_date || '—'}</p>
         <p>අරමුදල් / Fund: {form.fund || '—'}</p><p>වැය ශීර්ෂය / Vote: {form.vote || '—'}</p><p>ස්ථානය / Location: {form.location || '—'}</p><p>දිනය / Programme date(s): {form.event_dates || '—'}</p></div>

@@ -30,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('manage-estimate-templates', fn (User $user): bool => (bool) $user->is_admin || app(\App\Services\AipRegisterScope::class)->forUser($user) !== null);
 
+        Gate::define('manage-estimate-approvals', function (User $user): bool {
+            if ($user->is_admin) return true;
+            $scope = app(\App\Services\AipRegisterScope::class)->forUser($user);
+            return $scope !== null && in_array($scope->role, ['provincial_admin', 'zonal_admin'], true);
+        });
+
         Gate::define('correct-estimate-references', function (User $user): bool {
             if ($user->is_admin) return true;
             $scope = app(\App\Services\AipRegisterScope::class)->forUser($user);

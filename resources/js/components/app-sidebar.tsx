@@ -86,6 +86,10 @@ export function AppSidebar() {
         });
     }
 
+    if (permissions?.manage_estimate_approvals) {
+        mainNavItems.push({ title: 'Estimate approvals', url: '/estimate-approvals', icon: LayoutGrid });
+    }
+
     if (permissions?.manage_estimate_templates) {
         mainNavItems.push({ title: 'Estimate templates', url: '/estimate-templates', icon: LayoutGrid });
     }

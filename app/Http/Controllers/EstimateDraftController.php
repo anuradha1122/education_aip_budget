@@ -108,7 +108,9 @@ class EstimateDraftController extends Controller
             $form = json_decode($estimate->form_data, true, 512, JSON_THROW_ON_ERROR);
             unset($estimate->form_data);
             return Inertia::render('estimates/draft-show', ['estimate' => $estimate, 'form' => $form,
-                'canEdit' => (bool) $scope && $openYear && (int) $estimate->created_by === (int) $request->user()->id && $estimate->draft_status === 'draft']);
+                'canEdit' => (bool) $scope && $openYear && (int) $estimate->created_by === (int) $request->user()->id && $estimate->draft_status === 'draft',
+                'canSubmit' => (bool) $scope && $openYear && (int) $estimate->created_by === (int) $request->user()->id && $estimate->draft_status === 'draft',
+                'workflowEvents' => \App\Http\Controllers\EstimateApprovalController::events($id)]);
         }
         $items = DB::table('estimate_items')->where('estimate_id', $id)->orderBy('sort_order')->orderBy('id')->get();
         $amounts = $items->map(fn ($item) => $calculator->lineAmount((int) $item->rate_in_cents, (int) $item->units, (int) $item->people));

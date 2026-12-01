@@ -26,6 +26,7 @@ export interface SharedData {
     quote: { message: string; author: string };
     auth: Auth;
     permissions: {
+        manage_estimate_approvals: boolean;
         manage_estimate_templates: boolean;
         correct_estimate_references: boolean;
         access_estimate_drafts: boolean;
