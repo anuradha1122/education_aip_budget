@@ -118,7 +118,7 @@ export default function FinancialYearAudit({ events }: Props) {
 
                                 <p>
                                     <strong>User: </strong>
-                                    {event.actor_name ?? 'Not available'}
+                                    {event.actor_name ?? (event.action === 'auto_closed' ? 'System (automatic)' : 'Not available')}
                                 </p>
 
                                 <p>

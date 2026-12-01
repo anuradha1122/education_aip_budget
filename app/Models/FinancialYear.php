@@ -20,6 +20,7 @@ class FinancialYear extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'is_closed' => 'boolean',
+            'auto_close_enabled' => 'boolean',
         ];
     }
 }

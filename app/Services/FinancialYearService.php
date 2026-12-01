@@ -79,12 +79,46 @@ class FinancialYearService
             if ($year->is_closed) {
                 return $year;
             }
+            $unfinished = DB::table('estimates as e')
+                ->join('aip_activity_offices as ao', 'ao.id', '=', 'e.aip_activity_office_id')
+                ->join('aip_activities as a', 'a.id', '=', 'ao.aip_activity_id')
+                ->where('a.financial_year_id', $year->id)
+                ->whereIn('e.draft_status', ['draft', 'submitted'])
+                ->exists();
+            if ($unfinished) {
+                throw ValidationException::withMessages([
+                    'close' => 'This year has draft or submitted estimates. Complete them before closing the year.',
+                ]);
+            }
             $oldValues = $this->values($year);
             $year->is_closed = true;
             $year->save();
             $this->recordAudit($year, $actor, 'closed', $oldValues, $this->values($year));
             return $year;
         });
+    }
+
+    /** Close overdue years once; reopened years remain open for manual closure. */
+    public function closeExpiredAutomatically(): int
+    {
+        $today = now('Asia/Colombo')->toDateString();
+        $ids = FinancialYear::query()->where('is_closed', false)->where('auto_close_enabled', true)
+            ->whereDate('end_date', '<', $today)->orderBy('id')->pluck('id');
+        $closed = 0;
+        foreach ($ids as $id) {
+            $didClose = DB::transaction(function () use ($id) {
+                $year = FinancialYear::query()->whereKey($id)->lockForUpdate()->first();
+                $today = now('Asia/Colombo')->toDateString();
+                if (! $year || $year->is_closed || ! $year->auto_close_enabled || $year->end_date->toDateString() >= $today) return false;
+                $oldValues = $this->values($year);
+                $year->is_closed = true;
+                $year->save();
+                $this->recordAudit($year, null, 'auto_closed', $oldValues, $this->values($year));
+                return true;
+            });
+            if ($didClose) $closed++;
+        }
+        return $closed;
     }
 
     public function reopen(FinancialYear $financialYear, string $reason, User $actor): FinancialYear
@@ -100,6 +134,8 @@ class FinancialYearService
             }
             $oldValues = $this->values($year);
             $year->is_closed = false;
+            // Reopening always requires a later manual close.
+            $year->auto_close_enabled = false;
             $year->save();
             $this->recordAudit($year, $actor, 'reopened', $oldValues, $this->values($year) + ['reason' => $reason]);
             return $year;

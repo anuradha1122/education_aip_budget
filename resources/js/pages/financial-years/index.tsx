@@ -44,6 +44,7 @@ function FinancialYearPage({ financialYears, editingYear }: Props) {
             end_date: editingYear?.end_date ?? '',
         });
 
+    const [closeError, setCloseError] = useState('');
     const [reopeningYear, setReopeningYear] = useState<FinancialYear | null>(null);
     const reopenForm = useForm({ reason: '' });
 
@@ -58,7 +59,11 @@ function FinancialYearPage({ financialYears, editingYear }: Props) {
 
     function closeYear(year: FinancialYear) {
         if (window.confirm(`Close financial year ${year.year}? Reopening requires an administrator and a reason.`)) {
-            router.patch(`/financial-years/${year.id}/close`, {}, { preserveScroll: true });
+            setCloseError('');
+            router.patch(`/financial-years/${year.id}/close`, {}, {
+                preserveScroll: true,
+                onError: (errors) => setCloseError(errors.close || 'The year could not be closed.'),
+            });
         }
     }
 
@@ -226,6 +231,7 @@ function FinancialYearPage({ financialYears, editingYear }: Props) {
                         Financial year list
                     </h2>
 
+                    {closeError && <p role="alert" className="mb-2 text-sm text-red-600">{closeError}</p>}
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
