@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\AipRegisterScope;
 use App\Services\EstimateDraftService;
 use App\Services\EstimateService;
+use App\Services\ReturnedEstimateAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +23,12 @@ class EstimateDraftController extends Controller
     private function mayRead(Request $request, object $estimate): bool
     {
         if ((bool) $request->user()->is_admin) return true;
-        return (int) $estimate->created_by === (int) $request->user()->id
-            && $estimate->aip_activity_office_id !== null
-            && app(EstimateDraftService::class)->canUseAssignment($request->user(), (int) $estimate->aip_activity_office_id);
+        if ((int) $estimate->created_by !== (int) $request->user()->id || $estimate->aip_activity_office_id === null) return false;
+        if (app(EstimateDraftService::class)->canUseAssignment($request->user(), (int) $estimate->aip_activity_office_id)) return true;
+        if (app(ReturnedEstimateAccess::class)->canCorrect($request->user(), $estimate)) return true;
+        $scope = $this->director($request);
+        return $scope && in_array($estimate->draft_status, ['invalid', 'submitted', 'approved'], true)
+            && DB::table('aip_activity_offices')->where('id', $estimate->aip_activity_office_id)->where('office_id', $scope->office_id)->exists();
     }
 
     public function index(Request $request)
@@ -35,7 +39,9 @@ class EstimateDraftController extends Controller
         if ($scope) {
             $query->where('created_by', $request->user()->id)->whereExists(function ($q) use ($scope) {
                 $q->selectRaw('1')->from('aip_activity_offices as ao')->whereColumn('ao.id', 'estimates.aip_activity_office_id')
-                    ->where('ao.office_id', $scope->office_id)->where('ao.officer_id', $scope->officer_id);
+                    ->where('ao.office_id', $scope->office_id)->where(fn ($query) => $query->where('ao.officer_id', $scope->officer_id)->orWhereIn('estimates.draft_status', ['invalid', 'submitted', 'approved'])->orWhere(function ($returned) {
+                        $returned->where('estimates.draft_status', 'draft')->whereRaw("(select action from estimate_workflow_events where estimate_id = estimates.id order by id desc limit 1) = ?", ['returned']);
+                    }));
             });
         }
         return Inertia::render('estimates/index', ['estimates' => $query->paginate(20, ['id', 'reference', 'title', 'draft_status'])]);
@@ -123,6 +129,7 @@ class EstimateDraftController extends Controller
         abort_if(! $estimate, 404);
         abort_unless($this->mayRead($request, $estimate), 403);
         abort_if($estimate->form_data === null, 404);
+        abort_if($estimate->draft_status === 'invalid', 403);
         $form = json_decode($estimate->form_data, true, 512, JSON_THROW_ON_ERROR);
         $activityNumber = DB::table('aip_activity_offices as ao')
             ->join('aip_activities as a', 'a.id', '=', 'ao.aip_activity_id')

@@ -209,6 +209,7 @@ export default function AipActivityOffices({
                                             <td className="p-2">
                                                 {link.office_code} —{' '}
                                                 {link.office_name}
+                                                <div><Link className="underline" href={`/aip-activity-offices/${link.id}/correct-officer`}>Change responsible officer</Link></div>
                                             </td>
                                         </tr>
                                     ))}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\AipRegisterScope;
 use App\Services\EstimateDraftService;
+use App\Services\ReturnedEstimateAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -90,7 +91,8 @@ class EstimateApprovalController extends Controller
             if ($action === 'submitted') {
                 $scope = app(AipRegisterScope::class)->forUser($request->user());
                 abort_unless($scope && $scope->role === 'subject_director' && (int) $estimate->created_by === (int) $request->user()->id
-                    && app(EstimateDraftService::class)->canUseAssignment($request->user(), (int) $estimate->aip_activity_office_id), 403);
+                    && (app(EstimateDraftService::class)->canUseAssignment($request->user(), (int) $estimate->aip_activity_office_id)
+                        || app(ReturnedEstimateAccess::class)->canCorrect($request->user(), $estimate)), 403);
             } else $this->authorizeOffice($request, (int) $details->office_id);
             if (! $year || $year->is_closed) throw ValidationException::withMessages(['decision' => 'The financial year is closed.']);
             $expected = $action === 'submitted' ? 'draft' : 'submitted';
