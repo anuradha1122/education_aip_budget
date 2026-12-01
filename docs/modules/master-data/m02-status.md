@@ -19,11 +19,10 @@ list and the assignment table to distinguish records with the same name and
 office. The user reported that the browser check passed. Officer IDs identify
 records, not verified personal identity.
 
-The original README and data-design documents describe early development and
-need updating to match current implementation. The fuller documentation listed
-in the workbook, including current permissions, rules, outputs and test
-evidence, remains to be completed. M02 development completion has not yet
-been declared.
+The M02 overview, requirements, data design, permissions, business rules,
+outputs and test-evidence documents have been updated. The individual reviews
+and current implementation remain the detailed references. M02 development
+completion has not yet been declared.
 
 ## Remaining acceptance
 
