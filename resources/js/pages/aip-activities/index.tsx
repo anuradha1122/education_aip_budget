@@ -32,8 +32,8 @@ export default function AipActivities({ defaultFinancialYearId, years, officers,
         <div className="flex flex-col gap-6 p-4 md:p-6">
             <div>
                 <h1 className="text-2xl font-semibold">AIP activities</h1><p className="mt-2 text-sm text-muted-foreground">Create and review activities for a financial year.</p>
-                {(canManageAip || canManageAipAssignments) && <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-                    {canManageAip && <a href="/aip-activities/audit" className="inline-block underline">
+                {(canCreateAip || canManageAip || canManageAipAssignments) && <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+                    {canCreateAip && <a href="/aip-activities/audit" className="inline-block underline">
                         View audit history
                     </a>}
 
@@ -173,7 +173,7 @@ export default function AipActivities({ defaultFinancialYearId, years, officers,
                             <tr className="border-b" key={activity.id}>
                                 <td className="p-2">{activity.financial_year.year}</td>
                                 <td className="p-2">{activity.activity_number}</td>
-                                <td className="p-2">{activity.description}</td>
+                                <td className="p-2">{activity.description}{canCreateAip && <div><Link href={`/aip-activities/${activity.id}/edit`} className="underline">Edit activity</Link></div>}</td>
                                 <td className="p-2">{activity.level ?? '—'}</td>
                                 <td className="p-2">{activity.location ?? '—'}</td>
                                 <td className="p-2 align-top">

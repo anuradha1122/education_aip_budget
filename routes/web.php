@@ -437,14 +437,11 @@ Route::middleware(['auth', 'can:manage-aip-assignments'])->group(function () {
 
 });
 
-Route::middleware(['auth', 'can:manage-master-data'])->group(function () {
-    Route::get('/aip-activities/audit', [
-        \App\Http\Controllers\AipActivityAuditController::class,
-        'index',
-    ])->name('aip-activities.audit');
-
-
-});
+Route::get('/aip-activities/audit', [
+    \App\Http\Controllers\AipActivityAuditController::class,
+    'index',
+])->middleware(['auth', 'can:create-aip-activity'])
+    ->name('aip-activities.audit');
 
 Route::middleware(['auth', 'can:import-aip'])->group(function () {
     Route::get('/aip-activities/import/template', [AipImportTemplateController::class, 'download'])
@@ -479,3 +476,5 @@ Route::middleware(['auth', 'can:manage-estimate-approvals'])->group(function () 
     Route::get('/estimate-approvals/{id}', [\App\Http\Controllers\EstimateApprovalController::class, 'show'])->whereNumber('id')->name('estimate-approvals.show');
     Route::post('/estimate-approvals/{id}/decision', [\App\Http\Controllers\EstimateApprovalController::class, 'decision'])->whereNumber('id')->name('estimate-approvals.decision');
 });
+
+require __DIR__.'/aip-activity-corrections.php';
