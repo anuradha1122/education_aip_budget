@@ -23,7 +23,7 @@ class OfficerSubjectAssignmentController extends Controller
             ->join('officers', 'officers.id', '=', 'assignments.officer_id')
             ->join('subjects', 'subjects.id', '=', 'assignments.subject_id')
             ->join('offices', 'offices.id', '=', 'officers.office_id')
-            ->select('assignments.id', 'assignments.ended_at', 'officers.name as officer_name', 'subjects.name as subject_name',
+            ->select('assignments.id', 'assignments.ended_at', 'officers.id as officer_id', 'officers.name as officer_name', 'subjects.name as subject_name',
                 'subjects.code as subject_code', 'offices.name as officer_office',
                 'subjects.office_id as subject_office_id', 'officers.office_id as officer_office_id')
             ->orderByDesc('assignments.id')->paginate(20);
