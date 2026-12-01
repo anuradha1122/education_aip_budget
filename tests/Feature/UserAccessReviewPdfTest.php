@@ -35,6 +35,10 @@ class UserAccessReviewPdfTest extends TestCase
         $row->financial_years_allowed = false;
         $row->organisational_data_allowed = false;
         $row->aip_assignments_allowed = false;
+        $row->estimate_drafts_allowed = false;
+        $row->estimate_templates_allowed = false;
+        $row->estimate_references_allowed = false;
+        $row->estimate_approvals_allowed = false;
         $this->view('pdf.user-access-review', ['rows' => collect([$row]), 'search' => 'PDF'])->assertSee('&lt;Test&gt;', false)->assertSee('Allowed')->assertSee('Not allowed');
         $this->view('pdf.user-access-review', ['rows' => collect(), 'search' => 'none'])->assertSee('No users found.');
     }

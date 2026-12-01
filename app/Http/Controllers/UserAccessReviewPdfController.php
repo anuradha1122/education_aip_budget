@@ -32,6 +32,10 @@ class UserAccessReviewPdfController extends Controller
             $row->financial_years_allowed = (bool) $row->is_active && Gate::forUser($account)->allows('manage-financial-years');
             $row->organisational_data_allowed = (bool) $row->is_active && Gate::forUser($account)->allows('manage-organisational-data');
             $row->aip_assignments_allowed = (bool) $row->is_active && Gate::forUser($account)->allows('manage-aip-assignments');
+            $row->estimate_drafts_allowed = (bool) $row->is_active && Gate::forUser($account)->allows('access-estimate-drafts');
+            $row->estimate_templates_allowed = (bool) $row->is_active && Gate::forUser($account)->allows('manage-estimate-templates');
+            $row->estimate_references_allowed = (bool) $row->is_active && Gate::forUser($account)->allows('correct-estimate-references');
+            $row->estimate_approvals_allowed = (bool) $row->is_active && Gate::forUser($account)->allows('manage-estimate-approvals');
         }
         return Pdf::loadView('pdf.user-access-review', compact('rows', 'search'))
             ->setPaper('a4', 'landscape')

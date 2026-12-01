@@ -43,6 +43,10 @@ class UserAccessReviewController extends Controller
             $row->financial_years_allowed = $active && Gate::forUser($user)->allows('manage-financial-years');
             $row->organisational_data_allowed = $active && Gate::forUser($user)->allows('manage-organisational-data');
             $row->aip_assignments_allowed = $active && Gate::forUser($user)->allows('manage-aip-assignments');
+            $row->estimate_drafts_allowed = $active && Gate::forUser($user)->allows('access-estimate-drafts');
+            $row->estimate_templates_allowed = $active && Gate::forUser($user)->allows('manage-estimate-templates');
+            $row->estimate_references_allowed = $active && Gate::forUser($user)->allows('correct-estimate-references');
+            $row->estimate_approvals_allowed = $active && Gate::forUser($user)->allows('manage-estimate-approvals');
             return $row;
         });
 
