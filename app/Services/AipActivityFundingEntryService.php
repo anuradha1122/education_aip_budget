@@ -46,23 +46,19 @@ class AipActivityFundingEntryService
                 ]);
             }
 
-            $voteExists = DB::table('votes')
-                ->where('id', $validated['vote_id'])
-                ->exists();
-
-            if (! $voteExists) {
+            // Lock both records until the assignment is committed so deactivation
+            // cannot race with a new manual assignment.
+            $vote = DB::table('votes')->where('id', $validated['vote_id'])->lockForUpdate()->first();
+            if (! $vote || ! $vote->is_active) {
                 throw ValidationException::withMessages([
-                    'vote_id' => 'The selected vote does not exist.',
+                    'vote_id' => 'Select an active vote.',
                 ]);
             }
 
-            $fundExists = DB::table('funds')
-                ->where('id', $validated['fund_id'])
-                ->exists();
-
-            if (! $fundExists) {
+            $fund = DB::table('funds')->where('id', $validated['fund_id'])->lockForUpdate()->first();
+            if (! $fund || ! $fund->is_active) {
                 throw ValidationException::withMessages([
-                    'fund_id' => 'The selected fund does not exist.',
+                    'fund_id' => 'Select an active fund.',
                 ]);
             }
 

@@ -29,8 +29,10 @@ type Entry = {
     activity_number: string;
     activity_description: string;
     vote_code: string;
+    vote_is_active: boolean | number;
     fund_code: string;
     fund_name: string;
+    fund_is_active: boolean | number;
 };
 
 type PageLink = {
@@ -252,11 +254,11 @@ export default function AipFundingEntries({
                                                 {entry.activity_description}
                                             </td>
                                             <td className="p-2">
-                                                {entry.vote_code}
+                                                {entry.vote_code}{Number(entry.vote_is_active) === 0 ? ' (inactive)' : ''}
                                             </td>
                                             <td className="p-2">
                                                 {entry.fund_code} —{' '}
-                                                {entry.fund_name}
+                                                {entry.fund_name}{Number(entry.fund_is_active) === 0 ? ' (inactive)' : ''}
                                             </td>
                                         </tr>
                                     ))}

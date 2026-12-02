@@ -26,10 +26,12 @@ class AipFundingEntryController extends Controller
             ]);
 
         $votes = DB::table('votes')
+            ->where('is_active', true)
             ->orderBy('code')
             ->get(['id', 'code', 'description', 'is_active']);
 
         $funds = DB::table('funds')
+            ->where('is_active', true)
             ->orderBy('code')
             ->get(['id', 'code', 'name', 'is_active']);
 
@@ -45,8 +47,10 @@ class AipFundingEntryController extends Controller
                 'a.activity_number',
                 'a.description as activity_description',
                 'v.code as vote_code',
+                'v.is_active as vote_is_active',
                 'f.code as fund_code',
                 'f.name as fund_name',
+                'f.is_active as fund_is_active',
             ]);
 
         return Inertia::render('aip-funding-entries/index', [
