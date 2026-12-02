@@ -35,7 +35,7 @@ class ProvincialAipAssignmentAccessTest extends TestCase
         $this->assertDatabaseHas('aip_activity_office_audit_events', ['actor_id' => $user->id, 'action' => 'created']);
         $this->assertDatabaseHas('aip_funding_entry_audit_events', ['actor_id' => $user->id, 'action' => 'created']);
         $this->get('/aip-activities/import')->assertForbidden();
-        $this->get('/aip-activities/audit')->assertForbidden();
+        $this->get('/aip-activities/audit')->assertOk();
 
         DB::table('financial_years')->where('id', $year)->update(['is_closed' => true]);
         $other = AipActivity::create(['financial_year_id' => $year, 'activity_number' => '456', 'description' => 'Closed year activity']);
