@@ -26,6 +26,7 @@ class AipActivityOfficeController extends Controller
             ]);
 
         $offices = DB::table('offices')
+            ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'code', 'name', 'is_active']);
 
