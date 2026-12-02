@@ -61,6 +61,8 @@ class AipActivityService
             $officerId = $validated['officer_id'] ?? null;
 
             if ($subjectId !== null && $officerId !== null) {
+                $officeId = DB::table('officers')->where('id', $officerId)->value('office_id');
+                $office = $officeId === null ? null : DB::table('offices')->where('id', $officeId)->lockForUpdate()->first();
                 $officer = DB::table('officers')->where('id', $officerId)->lockForUpdate()->first();
                 $subject = DB::table('subjects')->where('id', $subjectId)->lockForUpdate()->first();
 
@@ -69,6 +71,15 @@ class AipActivityService
                 }
                 if ($subject === null) {
                     throw ValidationException::withMessages(['subject_id' => 'The selected subject does not exist.']);
+                }
+                if (! $office || ! $office->is_active || (string) $officer->office_id !== (string) $office->id) {
+                    throw ValidationException::withMessages(['officer_id' => 'The officer must belong to an active office.']);
+                }
+                if (! $officer->is_active) {
+                    throw ValidationException::withMessages(['officer_id' => 'Select an active officer.']);
+                }
+                if (! $subject->is_active) {
+                    throw ValidationException::withMessages(['subject_id' => 'Select an active subject.']);
                 }
                 if ((string) $officer->office_id !== (string) $subject->office_id) {
                     throw ValidationException::withMessages(['subject_id' => 'The subject and officer must belong to the same office.']);

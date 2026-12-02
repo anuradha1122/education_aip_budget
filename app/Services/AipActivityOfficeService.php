@@ -80,6 +80,10 @@ class AipActivityOfficeService
                 ]);
             }
 
+            if (! $office->is_active) {
+                throw ValidationException::withMessages(['office_id' => 'Select an active office.']);
+            }
+
             $alreadyLinked = DB::table('aip_activity_offices')
                 ->where('aip_activity_id', $activity->id)
                 ->where('office_id', $office->id)
@@ -114,6 +118,13 @@ class AipActivityOfficeService
                     throw ValidationException::withMessages([
                         'subject_id' => 'The selected subject does not exist.',
                     ]);
+                }
+
+                if (! $officer->is_active) {
+                    throw ValidationException::withMessages(['officer_id' => 'Select an active officer.']);
+                }
+                if (! $subject->is_active) {
+                    throw ValidationException::withMessages(['subject_id' => 'Select an active subject.']);
                 }
 
                 if ((string) $officer->office_id !== (string) $office->id) {
