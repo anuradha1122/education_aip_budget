@@ -23,6 +23,9 @@ latest active-record changes. Targeted tests and browser checks passed after
 those changes. The activity and office selection dropdowns were also checked
 in the browser.
 
+- The full PHP test suite passed after the M05 updates: 619 tests and
+  4,634 assertions.
+
 ## Remaining acceptance
 
 - Test saving representative annual workbooks for the province and seven
