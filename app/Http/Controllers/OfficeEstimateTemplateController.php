@@ -41,7 +41,7 @@ class OfficeEstimateTemplateController extends Controller
     public function update(Request $request, int $officeId, EstimateDraftService $drafts)
     {
         $this->authorizeOffice($request, $officeId);
-        $data = $request->validate(['revision' => ['required', 'integer', 'min:0'], 'template' => ['required', 'array'], 'template.circular_number' => ['nullable', 'string', 'max:255'], 'template.circular_paragraph' => ['nullable', 'string', 'max:10000'], 'template.sections' => ['required', 'array']]);
+        $data = $request->validate(['revision' => ['required', 'integer', 'min:0'], 'template' => ['required', 'array'], 'template.circular_number' => ['nullable', 'string', 'max:255'], 'template.circular_paragraph' => ['nullable', 'string', 'max:10000'], 'template.prepared_text' => ['nullable', 'string', 'max:1000'], 'template.recommended_text' => ['nullable', 'string', 'max:1000'], 'template.approved_text' => ['nullable', 'string', 'max:1000'], 'template.sections' => ['required', 'array']]);
         $input = $data['template'];
         $clean = $drafts->prepare(['title' => 'Template', 'circular_paragraph' => $input['circular_paragraph'] ?? '', 'sections' => $input['sections']]);
         $sections = [];
@@ -58,6 +58,9 @@ class OfficeEstimateTemplateController extends Controller
             $sections[] = ['title' => $section['title'], 'rows' => $rows];
         }
         $template = ['circular_number' => $input['circular_number'] ?? '', 'circular_paragraph' => $input['circular_paragraph'] ?? '', 'sections' => $sections];
+        foreach (['prepared_text', 'recommended_text', 'approved_text'] as $key) {
+            if (array_key_exists($key, $input)) $template[$key] = $input[$key] ?? '';
+        }
         DB::transaction(function () use ($request, $officeId, $data, $template) {
             $this->authorizeOffice($request, $officeId);
             $office = DB::table('offices')->where('id', $officeId)->lockForUpdate()->first();

@@ -4,7 +4,7 @@ import { Head, router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 type Assignment = { id: number; year: number; activity_number: string; description: string; office_code: string; office_name: string; office_id: number };
-type OfficeTemplate = { circular_number: string; circular_paragraph: string; sections: EstimateForm['sections'] };
+type OfficeTemplate = { circular_number: string; circular_paragraph: string; sections: EstimateForm['sections']; prepared_text?: string; recommended_text?: string; approved_text?: string };
 type Props = { assignments: Assignment[]; officeTemplates?: Record<string, OfficeTemplate>; defaultCircularParagraph: string; defaultOfficeName?: string; fundOptions?: { code: string; name: string }[]; voteOptions?: { code: string; description: string }[]; editEstimate?: { id: number; reference: string; form: EstimateForm } };
 type HeaderField = Exclude<keyof Omit<EstimateForm, 'sections' | 'total_in_cents' | 'incomplete'>, 'cash_expense' | 'cheque_expense' | 'circular_number'>;
 const input = 'w-full min-w-0 rounded border border-input bg-background px-2 py-1.5 text-sm';
@@ -22,12 +22,12 @@ export default function CreateEstimate({ assignments, defaultCircularParagraph, 
         setForm((current) => ({ ...current, sections: current.sections.map((section, i) => i !== group ? section : { ...section, rows: section.rows.map((row, j) => j !== index ? row : { ...row, ...change }) }) }));
     }
     function selectAssignment(value: string) {
-        if (assignment && assignment !== value && !window.confirm('Changing office loads its template and replaces the current sections. Continue?')) return;
+        if (assignment && assignment !== value && !window.confirm('Changing office loads its template and replaces the current sections and signature labels. Continue?')) return;
         setAssignment(value);
         const selected = assignments.find((item) => String(item.id) === value);
         const template = selected && officeTemplates[String(selected.office_id)];
         const base = emptyEstimate(defaultCircularParagraph);
-        setForm((current) => ({ ...current, sections: template?.sections ?? base.sections, circular_paragraph: template?.circular_paragraph ?? base.circular_paragraph, circular_number: template?.circular_number ?? '' }));
+        setForm((current) => ({ ...current, sections: template?.sections ?? base.sections, circular_paragraph: template?.circular_paragraph ?? base.circular_paragraph, circular_number: template?.circular_number ?? '', prepared_text: template?.prepared_text ?? base.prepared_text, recommended_text: template?.recommended_text ?? base.recommended_text, approved_text: template?.approved_text ?? base.approved_text }));
     }
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault(); setErrors({});
