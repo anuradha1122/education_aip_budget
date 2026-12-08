@@ -38,9 +38,22 @@ class AipActivityController extends Controller
                     ->where('scoped_link.office_id', $officeId)
                     ->when($officerId !== null, fn ($query) => $query->where('scoped_link.officer_id', $officerId));
             }))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
-                $query->where('activity_number', 'like', '%'.$search.'%')
-                    ->orWhere('description', 'like', '%'.$search.'%');
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search, $provinceWide, $officeId, $officerId) {
+                $pattern = '%'.$search.'%';
+                $query->where('activity_number', 'like', $pattern)
+                    ->orWhere('description', 'like', $pattern)
+                    ->orWhereExists(fn ($year) => $year->selectRaw('1')->from('financial_years as search_year')
+                        ->whereColumn('search_year.id', 'aip_activities.financial_year_id')->where('search_year.year', 'like', $pattern))
+                    ->orWhereExists(function ($link) use ($pattern, $provinceWide, $officeId, $officerId) {
+                        $link->selectRaw('1')->from('aip_activity_offices as search_link')
+                            ->join('offices as search_office', 'search_office.id', '=', 'search_link.office_id')
+                            ->leftJoin('subjects as search_subject', 'search_subject.id', '=', 'search_link.subject_id')
+                            ->whereColumn('search_link.aip_activity_id', 'aip_activities.id')
+                            ->when(! $provinceWide, fn ($q) => $q->where('search_link.office_id', $officeId))
+                            ->when($officerId !== null, fn ($q) => $q->where('search_link.officer_id', $officerId))
+                            ->where(fn ($q) => $q->where('search_office.name', 'like', $pattern)->orWhere('search_office.code', 'like', $pattern)
+                                ->orWhere('search_subject.name', 'like', $pattern)->orWhere('search_subject.code', 'like', $pattern));
+                    });
             }))
             ->orderByDesc('id')->paginate(20)->withQueryString();
 
@@ -105,7 +118,7 @@ class AipActivityController extends Controller
             ->orderBy('s.code')->orderBy('s.name')
             ->get(['a.officer_id', 'a.subject_id', 's.code as subject_code', 's.name as subject_name', 's.is_active as subject_active']);
 
-        return Inertia::render('aip-activities/index', [
+        return Inertia::render($request->routeIs('aip-activities.create') ? 'aip-activities/create' : 'aip-activities/index', [
             ...compact('activities', 'years', 'officers', 'assignments', 'search', 'defaultFinancialYearId'),
             'canImportAip' => $request->user()->can('import-aip'),
             'canManageAip' => $isMainAdmin,

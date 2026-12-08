@@ -41,6 +41,9 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/aip-activities', [\App\Http\Controllers\AipActivityController::class, 'index'])
     ->middleware(['auth', 'can:view-aip-register'])->name('aip-activities.index');
 
+Route::get('/aip-activities/create', [\App\Http\Controllers\AipActivityController::class, 'index'])
+    ->middleware(['auth', 'can:create-aip-activity'])->name('aip-activities.create');
+
 Route::post('/aip-activities', [\App\Http\Controllers\AipActivityController::class, 'store'])
     ->middleware(['auth', 'can:create-aip-activity'])->name('aip-activities.store');
 
@@ -479,3 +482,8 @@ Route::middleware(['auth', 'can:manage-estimate-approvals'])->group(function () 
 
 require __DIR__.'/aip-activity-corrections.php';
 require __DIR__.'/aip-officer-corrections.php';
+
+Route::middleware(['auth', 'can:manage-aip-assignments'])->group(function () {
+    Route::get('/aip-activity-offices/{id}/allocation', [\App\Http\Controllers\AipAllocationController::class, 'edit'])->whereNumber('id')->name('aip-allocations.edit');
+    Route::put('/aip-activity-offices/{id}/allocation', [\App\Http\Controllers\AipAllocationController::class, 'update'])->whereNumber('id')->name('aip-allocations.update');
+});

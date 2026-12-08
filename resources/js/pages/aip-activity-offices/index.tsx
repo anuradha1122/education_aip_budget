@@ -210,6 +210,7 @@ export default function AipActivityOffices({
                                                 {link.office_code} —{' '}
                                                 {link.office_name}
                                                 <div><Link className="underline" href={`/aip-activity-offices/${link.id}/correct-officer`}>Change responsible officer</Link></div>
+                                                <div><Link className="underline" href={`/aip-activity-offices/${link.id}/allocation`}>View or edit allocation</Link></div>
                                             </td>
                                         </tr>
                                     ))}

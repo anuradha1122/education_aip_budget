@@ -102,7 +102,8 @@ class AipImportController extends Controller
                 $headers[] = trim((string) $sheet->getCell($column.'1')->getValue());
             }
 
-            if ($headers !== self::HEADERS) {
+            $allocationHeader = trim((string) $sheet->getCell('K1')->getValue());
+            if ($headers !== self::HEADERS || ! in_array($allocationHeader, ['', 'Allocation'], true)) {
                 throw ValidationException::withMessages([
                     'file' => 'The column headings do not match the AIP template.',
                 ]);
@@ -148,6 +149,19 @@ class AipImportController extends Controller
 
                 $number = $cells[2];
                 $errors = [];
+                $allocationCell = $sheet->getCell('K'.$rowNumber);
+                $allocation = null;
+                if ($allocationHeader === 'Allocation') {
+                    try {
+                        if ($allocationCell->getDataType() === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_FORMULA) {
+                            throw ValidationException::withMessages(['amount' => 'Enter an amount rather than a formula.']);
+                        }
+                        $allocation = app(\App\Services\AipAllocationService::class)->normalize($allocationCell->getValue());
+                    } catch (ValidationException $exception) {
+                        $errors[] = 'Allocation: '.collect($exception->errors())->flatten()->first();
+                    }
+                }
+
 
                 if (isset($identifierErrors['C'])) {
                     $errors[] = $identifierErrors['C'];
@@ -256,6 +270,7 @@ class AipImportController extends Controller
                     'designation' => $cells[7],
                     'vote' => $cells[8],
                     'fund' => $cells[9],
+                    'allocation' => $allocation,
                     'errors' => $errors,
                 ];
             }
@@ -428,10 +443,11 @@ class AipImportController extends Controller
                         'description' => $row['activity'], 'level' => $row['level'],
                     ], $request->user());
                 }
-                app(AipActivityOfficeService::class)->create([
+                $linkId = app(AipActivityOfficeService::class)->create([
                     'aip_activity_id' => $activity->id, 'office_id' => $request->input('office_id'),
                     'subject_id' => $subject->id, 'officer_id' => $officer->id,
                 ], $request->user());
+                if ($row['allocation'] !== null) app(\App\Services\AipAllocationService::class)->save($linkId, $row['allocation'], $request->user());
                 $funding = DB::table('aip_activity_funding_entries')
                     ->where('aip_activity_id', $activity->id)->lockForUpdate()->first();
                 if ($funding !== null && ((string) $funding->fund_id !== (string) $fundId || (string) $funding->vote_id !== (string) $voteId)) {

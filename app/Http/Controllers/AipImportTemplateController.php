@@ -28,10 +28,11 @@ class AipImportTemplateController extends Controller
                     'Designation',
                     'Vote',
                     'Fund',
+                    'Allocation',
                 ];
 
                 $sheet->fromArray($headers, null, 'A1');
-                $sheet->getStyle('A1:J1')->getFont()->setBold(true);
+                $sheet->getStyle('A1:K1')->getFont()->setBold(true);
 
                 // Store one default style per column; Excel applies it to new cells.
                 $sheet->getStyle('C2')->getNumberFormat()->setFormatCode('@');
@@ -40,7 +41,7 @@ class AipImportTemplateController extends Controller
                     $sheet->getColumnDimension($identifierColumn)->setXfIndex($textStyle);
                 }
 
-                foreach (range('A', 'J') as $column) {
+                foreach (range('A', 'K') as $column) {
                     $sheet->getColumnDimension($column)->setAutoSize(true);
                 }
 

@@ -21,6 +21,7 @@ type ImportRow = {
     designation: string;
     vote: string;
     fund: string;
+    allocation: string | null;
     errors: string[];
 };
 
@@ -200,6 +201,7 @@ export default function AipImport({ years, offices, result }: Props) {
                                     <th className="p-2">Designation</th>
                                     <th className="p-2">Vote</th>
                                     <th className="p-2">Fund</th>
+                                    <th className="p-2">Allocation (Rs.)</th>
                                     <th className="p-2">Preliminary errors</th>
                                 </tr></thead>
                                 <tbody>{result.rows.map((row) => (
@@ -215,6 +217,7 @@ export default function AipImport({ years, offices, result }: Props) {
                                         <td className="p-2">{row.designation}</td>
                                         <td className="p-2">{row.vote}</td>
                                         <td className="p-2">{row.fund}</td>
+                                        <td className="p-2">{row.allocation ?? 'Not entered'}</td>
                                         <td className="p-2">{row.errors.length > 0 ? row.errors.join(' ') : 'None found'}</td>
                                     </tr>
                                 ))}</tbody>
