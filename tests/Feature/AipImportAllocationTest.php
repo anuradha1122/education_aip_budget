@@ -109,4 +109,30 @@ class AipImportAllocationTest extends TestCase
         $this->assertDatabaseCount('aip_activity_offices', 0);
         $this->assertDatabaseCount('aip_allocations', 0);
     }
+    public function test_allocation_edit_permissions_and_rejected_updates_preserve_history(): void
+    {
+        $year = $this->year(); [$office] = $this->office('01');
+        $activity = DB::table('aip_activities')->insertGetId(['financial_year_id' => $year, 'activity_number' => '123', 'description' => 'Science seminar', 'created_at' => now(), 'updated_at' => now()]);
+        $link = DB::table('aip_activity_offices')->insertGetId(['aip_activity_id' => $activity, 'office_id' => $office, 'created_at' => now(), 'updated_at' => now()]);
+        $url = '/aip-activity-offices/'.$link.'/allocation';
+        $province = User::factory()->create();
+        DB::table('user_access_assignments')->insert(['user_id' => $province->id, 'role' => 'provincial_admin', 'office_id' => null, 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($province)->get($url)->assertOk();
+        $this->put($url, ['amount' => '100.00', 'revision' => 0])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('aip_allocations', ['aip_activity_office_id' => $link, 'amount' => '100.00', 'revision' => 1]);
+        $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $link, 'actor_id' => $province->id, 'revision' => 1]);
+        $zonal = User::factory()->create();
+        DB::table('user_access_assignments')->insert(['user_id' => $zonal->id, 'role' => 'zonal_admin', 'office_id' => $office, 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($zonal)->get($url)->assertForbidden();
+        $this->put($url, ['amount' => '200', 'revision' => 1])->assertForbidden();
+        $this->actingAs(User::factory()->create())->put($url, ['amount' => '200', 'revision' => 1])->assertForbidden();
+        $this->assertDatabaseHas('aip_allocations', ['aip_activity_office_id' => $link, 'amount' => '100.00', 'revision' => 1]);
+        $this->assertDatabaseCount('aip_allocation_events', 1);
+        $admin = $this->admin();
+        $this->actingAs($admin)->put($url, ['amount' => '100.00', 'revision' => 1])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('aip_allocation_events', 1);
+        $this->put($url, ['amount' => '120.50', 'revision' => 1])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $link, 'actor_id' => $admin->id, 'revision' => 2]);
+    }
+
 }
