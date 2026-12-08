@@ -6,6 +6,9 @@ use App\Services\AipAllocationTransferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class AipAllocationTransferController extends Controller
 {
@@ -23,7 +26,13 @@ class AipAllocationTransferController extends Controller
             ->where('y.is_closed', false)->where('o.is_active', true)
             ->orderByDesc('y.year')->orderBy('o.name')->orderBy('a.activity_number')
             ->get(['ao.id', 'a.activity_number', 'a.description', 'o.name as office', 'y.year', 'a.financial_year_id', 'f.vote_id', 'f.fund_id', 'v.code as vote', 'fund.code as fund', 'al.amount', 'al.revision']);
-        $transfers = DB::table('aip_allocation_transfers as t')
+        $transfers = $this->transferQuery($search)->paginate(20)->withQueryString();
+        return Inertia::render('aip-allocation-transfers/index', compact('links', 'transfers', 'search'));
+    }
+
+    private function transferQuery(string $search)
+    {
+        return DB::table('aip_allocation_transfers as t')
             ->join('aip_activity_offices as src', 'src.id', '=', 't.source_link_id')
             ->join('aip_activities as sa', 'sa.id', '=', 'src.aip_activity_id')
             ->join('offices as so', 'so.id', '=', 'src.office_id')
@@ -41,8 +50,30 @@ class AipAllocationTransferController extends Controller
                       ->orWhere('t.reason', 'like', $pattern);
                 });
             })
-            ->orderByDesc('t.id')->paginate(20, ['t.id', 't.amount', 't.reason', 't.created_at', 'u.name as actor', 'sa.activity_number as source_activity', 'so.name as source_office', 'da.activity_number as destination_activity', 'doff.name as destination_office'])->withQueryString();
-        return Inertia::render('aip-allocation-transfers/index', compact('links', 'transfers', 'search'));
+            ->orderByDesc('t.id')->select(['t.id', 't.amount', 't.reason', 't.created_at', 'u.name as actor', 'sa.activity_number as source_activity', 'so.name as source_office', 'da.activity_number as destination_activity', 'doff.name as destination_office']);
+    }
+
+    public function excel(Request $request)
+    {
+        $validated = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
+        $search = trim($validated['search'] ?? '');
+        return response()->streamDownload(function () use ($search) {
+            $book = new Spreadsheet();
+            try {
+                $sheet = $book->getActiveSheet();
+                $sheet->setTitle('Transfers');
+                $headers = ['Date', 'Source office', 'Source activity', 'Destination office', 'Destination activity', 'Amount (Rs.)', 'Reason', 'Administrator'];
+                foreach ($headers as $i => $value) $sheet->setCellValueExplicit(chr(65 + $i).'1', $value, DataType::TYPE_STRING);
+                foreach ($this->transferQuery($search)->cursor() as $row) {
+                    $values = [$row->created_at, $row->source_office, $row->source_activity, $row->destination_office, $row->destination_activity, $row->amount, $row->reason, $row->actor ?? ''];
+                    $line = $sheet->getHighestRow() + 1;
+                    foreach ($values as $i => $value) $sheet->setCellValueExplicit(chr(65 + $i).$line, (string) $value, DataType::TYPE_STRING);
+                }
+                (new Xlsx($book))->save('php://output');
+            } finally {
+                $book->disconnectWorksheets();
+            }
+        }, 'allocation-transfers.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Cache-Control' => 'private, no-store']);
     }
 
     public function store(Request $request, AipAllocationTransferService $service)

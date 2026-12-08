@@ -240,6 +240,20 @@ class AipImportAllocationTest extends TestCase
         $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $links[0], 'actor_id' => $province->id, 'revision' => 2]);
         $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $links[1], 'actor_id' => $province->id, 'revision' => 1]);
         $this->get('/aip-allocation-transfers')->assertOk()->assertInertia(fn ($page) => $page->has('transfers.data', 1)->where('transfers.data.0.reason', 'Programme needs')->where('transfers.data.0.source_activity', '201')->where('transfers.data.0.destination_activity', '202'));
+        $response = $this->get('/aip-allocation-transfers/export?search=needs')->assertOk();
+        $path = tempnam(sys_get_temp_dir(), 'transfer-xlsx-');
+        try {
+            file_put_contents($path, $response->streamedContent());
+            $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            $sheet = $book->getActiveSheet();
+            $this->assertSame('Source activity', $sheet->getCell('C1')->getValue());
+            $this->assertSame('201', $sheet->getCell('C2')->getValue());
+            $this->assertSame('Programme needs', $sheet->getCell('G2')->getValue());
+            $this->assertSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING, $sheet->getCell('G2')->getDataType());
+            $book->disconnectWorksheets();
+        } finally { @unlink($path); }
+        $this->actingAs(User::factory()->create())->get('/aip-allocation-transfers/export')->assertForbidden();
+        $this->actingAs($province);
         $this->get('/aip-allocation-transfers?search=201')->assertOk()->assertInertia(fn ($page) => $page->where('search', '201')->has('transfers.data', 1));
         $this->get('/aip-allocation-transfers?search=needs')->assertOk()->assertInertia(fn ($page) => $page->has('transfers.data', 1));
         $this->get('/aip-allocation-transfers?search=unmatched')->assertOk()->assertInertia(fn ($page) => $page->has('transfers.data', 0));

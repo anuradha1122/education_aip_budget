@@ -489,6 +489,7 @@ Route::middleware(['auth', 'can:manage-aip-assignments'])->group(function () {
 });
 
 Route::middleware(['auth', 'can:manage-aip-assignments'])->group(function () {
+    Route::get('/aip-allocation-transfers/export', [\App\Http\Controllers\AipAllocationTransferController::class, 'excel'])->name('aip-allocation-transfers.export');
     Route::get('/aip-allocation-transfers', [\App\Http\Controllers\AipAllocationTransferController::class, 'index'])->name('aip-allocation-transfers.index');
     Route::post('/aip-allocation-transfers', [\App\Http\Controllers\AipAllocationTransferController::class, 'store'])->name('aip-allocation-transfers.store');
 });
