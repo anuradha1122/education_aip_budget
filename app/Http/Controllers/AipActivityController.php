@@ -62,6 +62,7 @@ class AipActivityController extends Controller
             ->join('offices as office', 'office.id', '=', 'link.office_id')
             ->leftJoin('subjects as subject', 'subject.id', '=', 'link.subject_id')
             ->leftJoin('officers as officer', 'officer.id', '=', 'link.officer_id')
+            ->leftJoin('aip_allocations as allocation', 'allocation.aip_activity_office_id', '=', 'link.id')
             ->whereIn('link.aip_activity_id', $activityIds)
             ->when(! $provinceWide, fn ($query) => $query->where('link.office_id', $officeId))
             ->when($officerId !== null, fn ($query) => $query->where('link.officer_id', $officerId))
@@ -70,6 +71,7 @@ class AipActivityController extends Controller
                 'link.id', 'link.aip_activity_id', 'office.code as office_code',
                 'office.name as office_name', 'subject.code as subject_code',
                 'subject.name as subject_name', 'officer.name as officer_name',
+                'allocation.amount as allocation_amount',
             ])->groupBy('aip_activity_id');
         $funding = DB::table('aip_activity_funding_entries as entry')
             ->join('funds as fund', 'fund.id', '=', 'entry.fund_id')

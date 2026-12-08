@@ -5,7 +5,7 @@ import { type FormEvent, useState } from 'react';
 type Year = { id: number; year: number };
 type Officer = { id: number; name: string; office_name: string; is_active: number | boolean };
 type Assignment = { officer_id: number; subject_id: number; subject_code: string; subject_name: string; subject_active: number | boolean };
-type OfficeAssignment = { id: number; office_code: string; office_name: string; subject_code: string | null; subject_name: string | null; officer_name: string | null };
+type OfficeAssignment = { id: number; office_code: string; office_name: string; subject_code: string | null; subject_name: string | null; officer_name: string | null; allocation_amount: string | number | null };
 type Funding = { fund_code: string; fund_name: string; vote_code: string; vote_description: string };
 type Activity = { id: number; activity_number: string; description: string; level: string | null; location: string | null; financial_year: { year: number }; subject: { code: string; name: string } | null; officer: { name: string } | null; office_assignments: OfficeAssignment[]; funding: Funding | null };
 type PageLink = { url: string | null; label: string; active: boolean };
@@ -93,6 +93,7 @@ export default function AipActivities({ search, activities, canImportAip, canMan
                                                     <div>{assignment.office_code} — {assignment.office_name}</div>
                                                     <div>Subject: {assignment.subject_code ? `${assignment.subject_code} — ${assignment.subject_name ?? ''}` : '—'}</div>
                                                     <div>Officer: {assignment.officer_name ?? '—'}</div>
+                                                    <div>Allocation: {assignment.allocation_amount == null ? 'Not entered' : `Rs. ${assignment.allocation_amount}`}</div>
                                                 </li>
                                             ))}
                                         </ul>
