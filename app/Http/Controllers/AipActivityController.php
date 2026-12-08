@@ -28,27 +28,48 @@ class AipActivityController extends Controller
             $officerId = $scope->role === 'subject_director' ? $scope->officer_id : null;
         }
 
+        $selectedOfficeId = $request->integer('office_id') ?: null;
+        if ($selectedOfficeId !== null) {
+            abort_if(! $provinceWide && $selectedOfficeId !== (int) $officeId, 403);
+            abort_unless(DB::table('offices')->where('id', $selectedOfficeId)->exists(), 404);
+        }
+        if (! $provinceWide && $selectedOfficeId === null) {
+            $selectedOfficeId = (int) $officeId;
+        }
+        $offices = DB::table('offices')->when(! $provinceWide, fn ($q) => $q->where('id', $officeId))
+            ->orderBy('name')->get(['id', 'code', 'name', 'is_active']);
+        $selectedOffice = $offices->firstWhere('id', $selectedOfficeId);
+
+        $registerYears = DB::table('financial_years')->orderByDesc('year')->get(['id', 'year']);
+        $selectedYearId = $request->integer('year_id') ?: null;
+        if ($selectedYearId !== null) {
+            abort_unless($registerYears->contains('id', $selectedYearId), 404);
+        }
+
         $activities = AipActivity::query()
             ->with($isMainAdmin
                 ? ['financialYear:id,year', 'subject:id,code,name,office_id', 'officer:id,name,office_id']
                 : ['financialYear:id,year'])
+            ->when($selectedYearId !== null, fn ($query) => $query->where('financial_year_id', $selectedYearId))
+            ->when($selectedOfficeId !== null, fn ($query) => $query->whereExists(fn ($link) => $link->selectRaw('1')->from('aip_activity_offices as selected_link')->whereColumn('selected_link.aip_activity_id', 'aip_activities.id')->where('selected_link.office_id', $selectedOfficeId)->when($officerId !== null, fn ($q) => $q->where('selected_link.officer_id', $officerId))))
             ->when(! $provinceWide, fn ($query) => $query->whereExists(function ($query) use ($officeId, $officerId) {
                 $query->selectRaw('1')->from('aip_activity_offices as scoped_link')
                     ->whereColumn('scoped_link.aip_activity_id', 'aip_activities.id')
                     ->where('scoped_link.office_id', $officeId)
                     ->when($officerId !== null, fn ($query) => $query->where('scoped_link.officer_id', $officerId));
             }))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search, $provinceWide, $officeId, $officerId) {
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search, $provinceWide, $officeId, $officerId, $selectedOfficeId) {
                 $pattern = '%'.$search.'%';
                 $query->where('activity_number', 'like', $pattern)
                     ->orWhere('description', 'like', $pattern)
                     ->orWhereExists(fn ($year) => $year->selectRaw('1')->from('financial_years as search_year')
                         ->whereColumn('search_year.id', 'aip_activities.financial_year_id')->where('search_year.year', 'like', $pattern))
-                    ->orWhereExists(function ($link) use ($pattern, $provinceWide, $officeId, $officerId) {
+                    ->orWhereExists(function ($link) use ($pattern, $provinceWide, $officeId, $officerId, $selectedOfficeId) {
                         $link->selectRaw('1')->from('aip_activity_offices as search_link')
                             ->join('offices as search_office', 'search_office.id', '=', 'search_link.office_id')
                             ->leftJoin('subjects as search_subject', 'search_subject.id', '=', 'search_link.subject_id')
                             ->whereColumn('search_link.aip_activity_id', 'aip_activities.id')
+                            ->when($selectedOfficeId !== null, fn ($q) => $q->where('search_link.office_id', $selectedOfficeId))
                             ->when(! $provinceWide, fn ($q) => $q->where('search_link.office_id', $officeId))
                             ->when($officerId !== null, fn ($q) => $q->where('search_link.officer_id', $officerId))
                             ->where(fn ($q) => $q->where('search_office.name', 'like', $pattern)->orWhere('search_office.code', 'like', $pattern)
@@ -64,6 +85,7 @@ class AipActivityController extends Controller
             ->leftJoin('officers as officer', 'officer.id', '=', 'link.officer_id')
             ->leftJoin('aip_allocations as allocation', 'allocation.aip_activity_office_id', '=', 'link.id')
             ->whereIn('link.aip_activity_id', $activityIds)
+            ->when($selectedOfficeId !== null, fn ($query) => $query->where('link.office_id', $selectedOfficeId))
             ->when(! $provinceWide, fn ($query) => $query->where('link.office_id', $officeId))
             ->when($officerId !== null, fn ($query) => $query->where('link.officer_id', $officerId))
             ->orderBy('office.name')->orderBy('link.id')
@@ -94,7 +116,7 @@ class AipActivityController extends Controller
         $canCreateAip = $request->user()->can('create-aip-activity');
         if (! $canCreateAip) {
             return Inertia::render('aip-activities/index', [
-                'activities' => $activities, 'search' => $search,
+                'activities' => $activities, 'search' => $search, 'offices' => $offices, 'selectedOffice' => $selectedOffice, 'registerYears' => $registerYears, 'selectedYearId' => $selectedYearId, 'canSelectOffice' => $provinceWide,
                 'years' => [], 'officers' => [], 'assignments' => [], 'defaultFinancialYearId' => null,
                 'canImportAip' => false, 'canManageAip' => false, 'canManageAipAssignments' => false, 'canCreateAip' => false,
             ]);
@@ -121,7 +143,8 @@ class AipActivityController extends Controller
             ->get(['a.officer_id', 'a.subject_id', 's.code as subject_code', 's.name as subject_name', 's.is_active as subject_active']);
 
         return Inertia::render($request->routeIs('aip-activities.create') ? 'aip-activities/create' : 'aip-activities/index', [
-            ...compact('activities', 'years', 'officers', 'assignments', 'search', 'defaultFinancialYearId'),
+            ...compact('activities', 'years', 'officers', 'assignments', 'search', 'defaultFinancialYearId', 'offices', 'selectedOffice', 'registerYears', 'selectedYearId'),
+            'canSelectOffice' => $provinceWide,
             'canImportAip' => $request->user()->can('import-aip'),
             'canManageAip' => $isMainAdmin,
             'canManageAipAssignments' => $request->user()->can('manage-aip-assignments'),

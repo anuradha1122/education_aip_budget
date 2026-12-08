@@ -9,13 +9,14 @@ type OfficeAssignment = { id: number; office_code: string; office_name: string; 
 type Funding = { fund_code: string; fund_name: string; vote_code: string; vote_description: string };
 type Activity = { id: number; activity_number: string; description: string; level: string | null; location: string | null; financial_year: { year: number }; subject: { code: string; name: string } | null; officer: { name: string } | null; office_assignments: OfficeAssignment[]; funding: Funding | null };
 type PageLink = { url: string | null; label: string; active: boolean };
-type Props = { defaultFinancialYearId: number | null; years: Year[]; officers: Officer[]; assignments: Assignment[]; search: string; canImportAip: boolean; canManageAip: boolean; canManageAipAssignments: boolean; canCreateAip: boolean; activities: { data: Activity[]; links: PageLink[] } };
+type Office = { id: number; code: string; name: string };
+type Props = { registerYears: Year[]; selectedYearId: number | null; canSelectOffice: boolean; offices: Office[]; selectedOffice: Office | null; defaultFinancialYearId: number | null; years: Year[]; officers: Officer[]; assignments: Assignment[]; search: string; canImportAip: boolean; canManageAip: boolean; canManageAipAssignments: boolean; canCreateAip: boolean; activities: { data: Activity[]; links: PageLink[] } };
 
-export default function AipActivities({ search, activities, canImportAip, canManageAip, canManageAipAssignments, canCreateAip }: Props) {
+export default function AipActivities({ search, activities, offices, selectedOffice, registerYears, selectedYearId, canSelectOffice, canImportAip, canManageAip, canManageAipAssignments, canCreateAip }: Props) {
     const [searchText, setSearchText] = useState(search);
     function searchActivities(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        router.get('/aip-activities', { search: searchText }, { preserveState: true });
+        router.get('/aip-activities', { search: searchText, office_id: selectedOffice?.id, year_id: selectedYearId }, { preserveState: true });
     }
     return <AppLayout breadcrumbs={[{ title: 'Dashboard', href: '/dashboard' }, { title: 'AIP activities', href: '/aip-activities' }]}>
         <Head title="AIP activities" />
@@ -53,13 +54,17 @@ export default function AipActivities({ search, activities, canImportAip, canMan
             </div>
             <section>
                 <h2 className="text-lg font-semibold">Activity register</h2>
+                {canSelectOffice && <><p className="mt-2 text-sm text-muted-foreground">Select an office to view its activities.</p>
+                <div className="mt-3 flex flex-wrap gap-2">{offices.map((office) => <Link key={office.id} href={`/aip-activities?office_id=${office.id}${selectedYearId ? `&year_id=${selectedYearId}` : ''}`} aria-current={selectedOffice?.id === office.id ? 'page' : undefined} className={`rounded border px-3 py-2 ${selectedOffice?.id === office.id ? 'bg-primary text-primary-foreground' : ''}`}>{office.code} — {office.name}</Link>)}</div></>}
+                {selectedOffice ? <><h3 className="mt-4 font-semibold">{selectedOffice.name}</h3>
+                <div className="mt-3"><p className="text-sm">Financial year</p><div className="mt-2 flex flex-wrap gap-2"><Link href={`/aip-activities?office_id=${selectedOffice.id}`} aria-current={selectedYearId === null ? 'page' : undefined} className={`rounded border px-3 py-2 ${selectedYearId === null ? 'bg-primary text-primary-foreground' : ''}`}>All years</Link>{registerYears.map((year) => <Link key={year.id} href={`/aip-activities?office_id=${selectedOffice.id}&year_id=${year.id}`} aria-current={selectedYearId === year.id ? 'page' : undefined} className={`rounded border px-3 py-2 ${selectedYearId === year.id ? 'bg-primary text-primary-foreground' : ''}`}>{year.year}</Link>)}</div></div>
                 <form onSubmit={searchActivities} className="mt-3 flex flex-wrap gap-2">
                     <label>
                         <span className="sr-only">Search activities</span>
                         <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search number, description, office, subject or year" className="rounded border bg-background p-2" />
                     </label>
                     <button type="submit" className="rounded border px-3 py-2">Search</button>
-                    <Link href="/aip-activities" onClick={() => setSearchText('')} className="rounded border px-3 py-2">Clear</Link>
+                    <Link href={`/aip-activities?office_id=${selectedOffice.id}${selectedYearId ? `&year_id=${selectedYearId}` : ''}`} onClick={() => setSearchText('')} className="rounded border px-3 py-2">Clear</Link>
                 </form>
                 {activities.data.length === 0 ?
                 <p className="mt-3">No activities found.</p> :
@@ -73,7 +78,6 @@ export default function AipActivities({ search, activities, canImportAip, canMan
                                 <th className="p-2">Level</th>
                                 <th className="p-2">Physical location</th>
                                 <th className="p-2">Office assignments</th>
-                                <th className="p-2">Activity-level assignment</th>
                                 <th className="p-2">Vote</th>
                                 <th className="p-2">Fund</th>
                             </tr>
@@ -90,7 +94,6 @@ export default function AipActivities({ search, activities, canImportAip, canMan
                                         <ul className="space-y-2">
                                             {activity.office_assignments.map((assignment) => (
                                                 <li key={assignment.id}>
-                                                    <div>{assignment.office_code} — {assignment.office_name}</div>
                                                     <div>Subject: {assignment.subject_code ? `${assignment.subject_code} — ${assignment.subject_name ?? ''}` : '—'}</div>
                                                     <div>Officer: {assignment.officer_name ?? '—'}</div>
                                                     <div>Allocation: {assignment.allocation_amount == null ? 'Not entered' : `Rs. ${assignment.allocation_amount}`}</div>
@@ -99,14 +102,6 @@ export default function AipActivities({ search, activities, canImportAip, canMan
                                         </ul>
                                     )}
                                 </td>
-                                <td className="p-2 align-top">
-                                    {activity.subject || activity.officer ? (
-                                        <>
-                                            <div>Subject: {activity.subject ? `${activity.subject.code} — ${activity.subject.name}` : '—'}</div>
-                                            <div>Officer: {activity.officer?.name ?? '—'}</div>
-                                        </>
-                                    ) : '—'}
-                                </td>
                                 <td className="p-2 align-top">{activity.funding ? `${activity.funding.vote_code} — ${activity.funding.vote_description}` : '—'}</td>
                                 <td className="p-2 align-top">{activity.funding ? `${activity.funding.fund_code} — ${activity.funding.fund_name}` : '—'}</td>
                             </tr>)}
@@ -114,6 +109,7 @@ export default function AipActivities({ search, activities, canImportAip, canMan
                     </table>
                 </div>}
                 <nav aria-label="Activity pages" className="mt-4 flex flex-wrap gap-2">{activities.links.map((link, i) => { const label = link.label.replace(/&laquo;|&raquo;/g, '').trim(); return link.url ? <Link key={i} href={link.url} aria-current={link.active ? 'page' : undefined} className="rounded border px-3 py-2 text-sm">{label}</Link> : <span key={i} className="rounded border px-3 py-2 text-sm opacity-50">{label}</span>; })}</nav>
+            </> : <p className="mt-3">Choose an office to see its activities.</p>}
             </section>
         </div>
     </AppLayout>;
