@@ -20,10 +20,10 @@ class AipAllocationService
         return (ltrim($whole, '0') ?: '0').'.'.str_pad($fraction, 2, '0');
     }
 
-    public function save(int $linkId, mixed $amount, User $actor, ?int $expectedRevision = null): void
+    public function save(int $linkId, mixed $amount, User $actor, ?int $expectedRevision = null, ?string $reason = null): void
     {
         $amount = $this->normalize($amount);
-        DB::transaction(function () use ($linkId, $amount, $actor, $expectedRevision) {
+        DB::transaction(function () use ($linkId, $amount, $actor, $expectedRevision, $reason) {
             $info = DB::table('aip_activity_offices as ao')->join('aip_activities as a', 'a.id', '=', 'ao.aip_activity_id')->where('ao.id', $linkId)->first(['a.financial_year_id', 'ao.office_id']);
             abort_if(! $info, 404);
             $year = DB::table('financial_years')->where('id', $info->financial_year_id)->lockForUpdate()->first();
@@ -36,9 +36,12 @@ class AipAllocationService
             if ($expectedRevision !== null && $expectedRevision !== $revision) throw ValidationException::withMessages(['revision' => 'This allocation changed. Reload before saving.']);
             $oldAmount = $old && $old->amount !== null ? $this->normalize($old->amount) : null;
             if ($oldAmount === $amount) return;
+            $reason = trim($reason ?? '');
+            if ($oldAmount !== null && $reason === '') throw ValidationException::withMessages(['reason' => 'A reason is required when an existing allocation changes.']);
+            if (mb_strlen($reason) > 2000) throw ValidationException::withMessages(['reason' => 'The reason must not exceed 2000 characters.']);
             $now = now();
             DB::table('aip_allocations')->updateOrInsert(['aip_activity_office_id' => $linkId], ['amount' => $amount, 'revision' => $revision + 1, 'created_at' => $old->created_at ?? $now, 'updated_at' => $now]);
-            DB::table('aip_allocation_events')->insert(['aip_activity_office_id' => $linkId, 'actor_id' => $actor->id, 'old_amount' => $oldAmount, 'new_amount' => $amount, 'revision' => $revision + 1, 'created_at' => $now, 'updated_at' => $now]);
+            DB::table('aip_allocation_events')->insert(['aip_activity_office_id' => $linkId, 'actor_id' => $actor->id, 'old_amount' => $oldAmount, 'reason' => $reason === '' ? null : $reason, 'new_amount' => $amount, 'revision' => $revision + 1, 'created_at' => $now, 'updated_at' => $now]);
         });
     }
 }

@@ -46,7 +46,7 @@ class AipAllocationTransferService
             foreach ([[$sourceId, $sa, $sourceAmount, $format($remaining)], [$destinationId, $da, $destinationAmount, $format($newDestination)]] as [$id, $old, $before, $after]) {
                 $revision = ($old ? (int) $old->revision : 0) + 1;
                 DB::table('aip_allocations')->updateOrInsert(['aip_activity_office_id' => $id], ['amount' => $after, 'revision' => $revision, 'created_at' => $old->created_at ?? $now, 'updated_at' => $now]);
-                DB::table('aip_allocation_events')->insert(['aip_activity_office_id' => $id, 'actor_id' => $actor->id, 'old_amount' => $before, 'new_amount' => $after, 'revision' => $revision, 'created_at' => $now, 'updated_at' => $now]);
+                DB::table('aip_allocation_events')->insert(['aip_activity_office_id' => $id, 'actor_id' => $actor->id, 'old_amount' => $before, 'reason' => $reason, 'new_amount' => $after, 'revision' => $revision, 'created_at' => $now, 'updated_at' => $now]);
             }
             return DB::table('aip_allocation_transfers')->insertGetId(['source_link_id' => $sourceId, 'destination_link_id' => $destinationId, 'amount' => $normalized, 'reason' => $reason, 'actor_id' => $actor->id, 'created_at' => $now, 'updated_at' => $now]);
         });

@@ -90,7 +90,7 @@ class AipImportAllocationTest extends TestCase
         $this->assertDatabaseCount('aip_allocations', 1);
         $id = DB::table('aip_allocations')->value('aip_activity_office_id');
         $this->assertDatabaseHas('aip_allocations', ['aip_activity_office_id' => $id, 'amount' => '0.00', 'revision' => 1]);
-        $this->put('/aip-activity-offices/'.$id.'/allocation', ['amount' => '250.50', 'revision' => 1])->assertSessionHasNoErrors();
+        $this->put('/aip-activity-offices/'.$id.'/allocation', ['amount' => '250.50', 'revision' => 1, 'reason' => 'Revised allocation'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('aip_allocations', ['aip_activity_office_id' => $id, 'amount' => '250.50', 'revision' => 2]);
         $this->assertDatabaseCount('aip_allocation_events', 2);
         $this->put('/aip-activity-offices/'.$id.'/allocation', ['amount' => '300', 'revision' => 1])->assertSessionHasErrors('revision');
@@ -131,7 +131,7 @@ class AipImportAllocationTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->put($url, ['amount' => '100.00', 'revision' => 1])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('aip_allocation_events', 1);
-        $this->put($url, ['amount' => '120.50', 'revision' => 1])->assertSessionHasNoErrors();
+        $this->put($url, ['amount' => '120.50', 'revision' => 1, 'reason' => 'Updated allocation'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $link, 'actor_id' => $admin->id, 'revision' => 2]);
     }
 
@@ -243,6 +243,20 @@ class AipImportAllocationTest extends TestCase
         $this->post('/aip-allocation-transfers', $payload)->assertSessionHasErrors('revision');
         $this->assertDatabaseCount('aip_allocation_transfers', 1);
         $this->assertDatabaseHas('aip_allocations', ['aip_activity_office_id' => $links[0], 'amount' => '69.50', 'revision' => 2]);
+    }
+
+    public function test_existing_allocation_change_requires_reason_and_records_it(): void
+    {
+        $year = $this->year(); [$office] = $this->office('01'); $admin = $this->admin();
+        $activity = DB::table('aip_activities')->insertGetId(['financial_year_id' => $year, 'activity_number' => '999', 'description' => 'Activity', 'created_at' => now(), 'updated_at' => now()]);
+        $link = DB::table('aip_activity_offices')->insertGetId(['aip_activity_id' => $activity, 'office_id' => $office, 'created_at' => now(), 'updated_at' => now()]);
+        $url = '/aip-activity-offices/'.$link.'/allocation';
+        $this->actingAs($admin)->put($url, ['amount' => '0', 'revision' => 0])->assertSessionHasNoErrors();
+        $this->put($url, ['amount' => '20', 'revision' => 1])->assertSessionHasErrors('reason');
+        $this->assertDatabaseHas('aip_allocations', ['aip_activity_office_id' => $link, 'amount' => '0.00', 'revision' => 1]);
+        $this->assertDatabaseCount('aip_allocation_events', 1);
+        $this->put($url, ['amount' => '20', 'revision' => 1, 'reason' => 'Additional allocation'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $link, 'revision' => 2, 'reason' => 'Additional allocation']);
     }
 
 }

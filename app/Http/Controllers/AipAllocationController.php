@@ -17,14 +17,14 @@ class AipAllocationController extends Controller
             ->first(['ao.id', 'a.activity_number', 'a.description', 'y.year', 'y.is_closed', 'o.name as office_name', 'al.amount', 'al.revision']);
         abort_if(! $link, 404);
         $events = DB::table('aip_allocation_events as e')->leftJoin('users as u', 'u.id', '=', 'e.actor_id')
-            ->where('e.aip_activity_office_id', $id)->orderByDesc('e.id')->get(['e.old_amount', 'e.new_amount', 'e.created_at', 'u.name as actor']);
+            ->where('e.aip_activity_office_id', $id)->orderByDesc('e.id')->get(['e.old_amount', 'e.new_amount', 'e.reason', 'e.created_at', 'u.name as actor']);
         return Inertia::render('aip-activity-offices/allocation', ['link' => $link, 'events' => $events]);
     }
 
     public function update(Request $request, int $id, AipAllocationService $service)
     {
-        $data = $request->validate(['amount' => ['nullable', 'string', 'max:20'], 'revision' => ['required', 'integer', 'min:0']]);
-        $service->save($id, $data['amount'] ?? null, $request->user(), (int) $data['revision']);
+        $data = $request->validate(['amount' => ['nullable', 'string', 'max:20'], 'revision' => ['required', 'integer', 'min:0'], 'reason' => ['nullable', 'string', 'max:2000']]);
+        $service->save($id, $data['amount'] ?? null, $request->user(), (int) $data['revision'], $data['reason'] ?? null);
         return redirect()->route('aip-allocations.edit', $id);
     }
 }
