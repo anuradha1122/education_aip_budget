@@ -29,7 +29,7 @@ export default function AipActivities({ search, activities, offices, selectedOff
                         View audit history
                     </a>}
 
-                    {canManageAipAssignments && <><Link
+                    {canManageAipAssignments && <><Link href="/aip-allocation-transfers" className="underline">Allocation transfers</Link><Link
                         href="/aip-activity-offices"
                         className="inline-block underline"
                     >

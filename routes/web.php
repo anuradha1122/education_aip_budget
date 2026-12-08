@@ -487,3 +487,8 @@ Route::middleware(['auth', 'can:manage-aip-assignments'])->group(function () {
     Route::get('/aip-activity-offices/{id}/allocation', [\App\Http\Controllers\AipAllocationController::class, 'edit'])->whereNumber('id')->name('aip-allocations.edit');
     Route::put('/aip-activity-offices/{id}/allocation', [\App\Http\Controllers\AipAllocationController::class, 'update'])->whereNumber('id')->name('aip-allocations.update');
 });
+
+Route::middleware(['auth', 'can:manage-aip-assignments'])->group(function () {
+    Route::get('/aip-allocation-transfers', [\App\Http\Controllers\AipAllocationTransferController::class, 'index'])->name('aip-allocation-transfers.index');
+    Route::post('/aip-allocation-transfers', [\App\Http\Controllers\AipAllocationTransferController::class, 'store'])->name('aip-allocation-transfers.store');
+});
