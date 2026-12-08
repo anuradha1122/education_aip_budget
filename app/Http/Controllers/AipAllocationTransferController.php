@@ -9,8 +9,9 @@ use Inertia\Inertia;
 
 class AipAllocationTransferController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $search = trim($request->string('search')->toString());
         $links = DB::table('aip_activity_offices as ao')
             ->join('aip_activities as a', 'a.id', '=', 'ao.aip_activity_id')
             ->join('financial_years as y', 'y.id', '=', 'a.financial_year_id')
@@ -30,8 +31,18 @@ class AipAllocationTransferController extends Controller
             ->join('aip_activities as da', 'da.id', '=', 'dst.aip_activity_id')
             ->join('offices as doff', 'doff.id', '=', 'dst.office_id')
             ->leftJoin('users as u', 'u.id', '=', 't.actor_id')
-            ->orderByDesc('t.id')->paginate(20, ['t.id', 't.amount', 't.reason', 't.created_at', 'u.name as actor', 'sa.activity_number as source_activity', 'so.name as source_office', 'da.activity_number as destination_activity', 'doff.name as destination_office']);
-        return Inertia::render('aip-allocation-transfers/index', compact('links', 'transfers'));
+            ->when($search !== '', function ($query) use ($search) {
+                $pattern = '%'.$search.'%';
+                $query->where(function ($q) use ($pattern) {
+                    $q->where('sa.activity_number', 'like', $pattern)
+                      ->orWhere('da.activity_number', 'like', $pattern)
+                      ->orWhere('so.name', 'like', $pattern)
+                      ->orWhere('doff.name', 'like', $pattern)
+                      ->orWhere('t.reason', 'like', $pattern);
+                });
+            })
+            ->orderByDesc('t.id')->paginate(20, ['t.id', 't.amount', 't.reason', 't.created_at', 'u.name as actor', 'sa.activity_number as source_activity', 'so.name as source_office', 'da.activity_number as destination_activity', 'doff.name as destination_office'])->withQueryString();
+        return Inertia::render('aip-allocation-transfers/index', compact('links', 'transfers', 'search'));
     }
 
     public function store(Request $request, AipAllocationTransferService $service)

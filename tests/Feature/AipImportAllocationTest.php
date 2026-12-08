@@ -240,6 +240,9 @@ class AipImportAllocationTest extends TestCase
         $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $links[0], 'actor_id' => $province->id, 'revision' => 2]);
         $this->assertDatabaseHas('aip_allocation_events', ['aip_activity_office_id' => $links[1], 'actor_id' => $province->id, 'revision' => 1]);
         $this->get('/aip-allocation-transfers')->assertOk()->assertInertia(fn ($page) => $page->has('transfers.data', 1)->where('transfers.data.0.reason', 'Programme needs')->where('transfers.data.0.source_activity', '201')->where('transfers.data.0.destination_activity', '202'));
+        $this->get('/aip-allocation-transfers?search=201')->assertOk()->assertInertia(fn ($page) => $page->where('search', '201')->has('transfers.data', 1));
+        $this->get('/aip-allocation-transfers?search=needs')->assertOk()->assertInertia(fn ($page) => $page->has('transfers.data', 1));
+        $this->get('/aip-allocation-transfers?search=unmatched')->assertOk()->assertInertia(fn ($page) => $page->has('transfers.data', 0));
         $this->post('/aip-allocation-transfers', $payload)->assertSessionHasErrors('revision');
         $this->assertDatabaseCount('aip_allocation_transfers', 1);
         $this->assertDatabaseHas('aip_allocations', ['aip_activity_office_id' => $links[0], 'amount' => '69.50', 'revision' => 2]);

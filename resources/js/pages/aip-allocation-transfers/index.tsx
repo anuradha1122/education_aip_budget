@@ -1,12 +1,13 @@
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, useForm } from '@inertiajs/react';
-import { type FormEvent } from 'react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { type FormEvent, useState } from 'react';
 
 type Entry = { id: number; year: number; financial_year_id: number; vote_id: number; fund_id: number; office: string; activity_number: string; description: string; vote: string; fund: string; amount: string | null; revision: number | null };
 type Transfer = { id: number; amount: string; reason: string; created_at: string; actor: string | null; source_activity: string; source_office: string; destination_activity: string; destination_office: string };
-type Props = { links: Entry[]; transfers: { data: Transfer[]; links: { url: string | null; label: string; active: boolean }[] } };
+type Props = { search: string; links: Entry[]; transfers: { data: Transfer[]; links: { url: string | null; label: string; active: boolean }[] } };
 
-export default function AllocationTransfers({ links, transfers }: Props) {
+export default function AllocationTransfers({ links, transfers, search }: Props) {
+    const [searchText, setSearchText] = useState(search);
     const { data, setData, post, processing, errors, reset } = useForm({ source_id: '', destination_id: '', amount: '', reason: '', source_revision: 0, destination_revision: 0 });
     const source = links.find((e) => String(e.id) === data.source_id);
     const destinations = source ? links.filter((e) => e.id !== source.id && e.financial_year_id === source.financial_year_id && e.vote_id === source.vote_id && e.fund_id === source.fund_id) : [];
@@ -22,7 +23,8 @@ export default function AllocationTransfers({ links, transfers }: Props) {
             {Object.entries(errors).map(([key, value]) => <p key={key} role="alert" className="text-red-600">{value}</p>)}
             <button disabled={processing} className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">{processing ? 'Saving...' : 'Transfer allocation'}</button>
         </form>
-        <h2 className="text-lg font-semibold">Transfer history</h2>{transfers.data.length === 0 ? <p>No transfers recorded.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Date</th><th>From</th><th>To</th><th>Amount</th><th>Reason</th><th>Administrator</th></tr></thead><tbody>{transfers.data.map((t) => <tr key={t.id} className="border-t"><td>{t.created_at}</td><td>{t.source_office} — {t.source_activity}</td><td>{t.destination_office} — {t.destination_activity}</td><td>{t.amount}</td><td>{t.reason}</td><td>{t.actor ?? 'Unknown'}</td></tr>)}</tbody></table></div>}
+        <h2 className="text-lg font-semibold">Transfer history</h2>
+        <form onSubmit={(e) => { e.preventDefault(); router.get('/aip-allocation-transfers', { search: searchText }, { preserveState: true }); }} className="flex flex-wrap gap-2"><label><span className="sr-only">Search transfer history</span><input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Activity number, office or reason" className="rounded border bg-background p-2" /></label><button type="submit" className="rounded border px-3 py-2">Search</button><Link href="/aip-allocation-transfers" onClick={() => setSearchText('')} className="rounded border px-3 py-2">Clear</Link></form>{transfers.data.length === 0 ? <p>No transfers recorded.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Date</th><th>From</th><th>To</th><th>Amount</th><th>Reason</th><th>Administrator</th></tr></thead><tbody>{transfers.data.map((t) => <tr key={t.id} className="border-t"><td>{t.created_at}</td><td>{t.source_office} — {t.source_activity}</td><td>{t.destination_office} — {t.destination_activity}</td><td>{t.amount}</td><td>{t.reason}</td><td>{t.actor ?? 'Unknown'}</td></tr>)}</tbody></table></div>}
         <nav className="flex gap-2">{transfers.links.map((link, i) => link.url ? <Link key={i} href={link.url} className="rounded border px-3 py-2" aria-current={link.active ? 'page' : undefined}>{link.label.replace(/&laquo;|&raquo;/g, '').trim()}</Link> : <span key={i} className="rounded border px-3 py-2 opacity-50">{link.label.replace(/&laquo;|&raquo;/g, '').trim()}</span>)}</nav><Link href="/aip-activities" className="underline">Back to AIP activities</Link>
     </div></AppLayout>;
 }
