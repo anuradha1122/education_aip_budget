@@ -33,7 +33,7 @@ class AipRegisterOfficeAccessTest extends TestCase
             ->where('activities.data.0.subject', null)->where('activities.data.0.officer', null)
             ->missing('activities.data.0.subject_id')->missing('activities.data.0.officer_id')
             ->has('officers', 0)->has('assignments', 0));
-        $this->get('/aip-activities?search=20')->assertOk()->assertInertia(fn (Assert $page) => $page->has('activities.data', 0));
+        $this->get('/aip-activities?search=Activity%2020')->assertOk()->assertInertia(fn (Assert $page) => $page->has('activities.data', 0));
         $this->get('/aip-activities/audit')->assertForbidden();
         $this->post('/aip-activities', [])->assertForbidden();
         $this->get('/aip-activities/import')->assertForbidden();
