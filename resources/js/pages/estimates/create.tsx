@@ -3,7 +3,16 @@ import { cleanForSave, emptyEstimate, emptyRow, formatCents, lineAmount, type Es
 import { Head, router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
-type Assignment = { id: number; year: number; activity_number: string; description: string; office_code: string; office_name: string; office_id: number };
+type Assignment = {
+    id: number;
+    year: number;
+    activity_number: string;
+    description: string;
+    office_code: string;
+    office_name: string;
+    office_id: number;
+    available_cents: string | null;
+};
 type OfficeTemplate = { circular_number: string; circular_paragraph: string; sections: EstimateForm['sections']; prepared_text?: string; recommended_text?: string; approved_text?: string };
 type Props = { assignments: Assignment[]; officeTemplates?: Record<string, OfficeTemplate>; defaultCircularParagraph: string; defaultOfficeName?: string; fundOptions?: { code: string; name: string }[]; voteOptions?: { code: string; description: string }[]; editEstimate?: { id: number; reference: string; form: EstimateForm } };
 type HeaderField = Exclude<keyof Omit<EstimateForm, 'sections' | 'total_in_cents' | 'incomplete'>, 'cash_expense' | 'cheque_expense' | 'circular_number'>;
@@ -13,6 +22,9 @@ const cell = 'border border-border p-1.5 align-top';
 export default function CreateEstimate({ assignments, defaultCircularParagraph, editEstimate, officeTemplates = {}, defaultOfficeName = '', fundOptions = [], voteOptions = [] }: Props) {
     const [form, setForm] = useState<EstimateForm>(() => editEstimate?.form ?? { ...emptyEstimate(defaultCircularParagraph), office_address: defaultOfficeName });
     const [assignment, setAssignment] = useState('');
+    const selectedAssignment = assignments.find(
+        (item) => String(item.id) === assignment
+    );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
     const total = form.sections.reduce((sum, group) => sum + group.rows.reduce((n, row) => n + (lineAmount(row) ?? 0n), 0n), 0n);
@@ -46,6 +58,30 @@ export default function CreateEstimate({ assignments, defaultCircularParagraph, 
             <p className="text-center text-sm text-muted-foreground">Draft · Rates are examples from the supplied spreadsheet and can be changed · Section names and descriptions can be edited</p>
             {editEstimate ? <p>Reference: {editEstimate.reference}</p> : <label className="block text-sm">AIP activity and responsible office<select className={`${input} mt-1`} value={assignment} required onChange={(e) => selectAssignment(e.target.value)}><option value="">Select an activity and office</option>{assignments.map((item) => <option key={item.id} value={item.id}>{item.year} — {item.activity_number} — {item.description} — {item.office_code} — {item.office_name}</option>)}</select></label>}
             {!editEstimate && assignments.length === 0 && <p>No eligible activity-office assignments in an open year are available.</p>}
+            {!editEstimate && selectedAssignment && (
+                <div className="rounded border border-border bg-muted/30 p-3">
+                    {selectedAssignment.available_cents === null ? (
+                        <p role="status" className="text-red-600">
+                            No allocation has been entered for this activity and office.
+                            An estimate cannot be saved until an allocation is available.
+                        </p>
+                    ) : (
+                        <>
+                            <p role="status">
+                                Available activity balance: Rs.{' '}
+                                {formatCents(BigInt(selectedAssignment.available_cents))}
+                            </p>
+
+                            {total > BigInt(selectedAssignment.available_cents) && (
+                                <p role="alert" className="mt-2 font-medium text-red-600">
+                                    The estimate total exceeds the available activity balance.
+                                    Reduce the estimate amount before saving.
+                                </p>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
                 {field('මාතෘකාව / Programme title', 'title')}{field('මගේ අංකය / Letter reference', 'letter_reference')}<label className="grid gap-1 text-sm">ලිපියේ දිනය / Document date<input className={input} type={form.document_date && !/^\d{4}-\d{2}-\d{2}$/.test(form.document_date) ? 'text' : 'date'} value={form.document_date} onChange={(e) => header('document_date', e.target.value)} /></label>{field('කාර්යාලය හා ලිපිනය / Office and address', 'office_address')}
                 <label className="grid gap-1 text-sm">අරමුදල් / Fund<input className={input} list="estimate-funds" value={form.fund} onChange={(e) => header('fund', e.target.value)} /><datalist id="estimate-funds">{fundOptions.map((item) => <option key={item.code} value={`${item.code} — ${item.name}`} />)}</datalist></label>

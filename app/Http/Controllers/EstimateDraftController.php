@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use App\Services\ActivityBalanceService;
 
 class EstimateDraftController extends Controller
 {
@@ -65,6 +66,14 @@ class EstimateDraftController extends Controller
             ->when($scope, fn ($q) => $q->where('ao.office_id', $scope->office_id)->where('ao.officer_id', $scope->officer_id))
             ->orderByDesc('y.year')->orderBy('a.activity_number')->orderBy('o.name')
             ->get(['ao.id', 'y.year', 'a.activity_number', 'a.description', 'o.code as office_code', 'o.name as office_name', 'o.id as office_id']);
+            $assignments->each(function ($assignment) {
+                $balance = app(ActivityBalanceService::class)
+                    ->forAssignment((int) $assignment->id);
+
+                $assignment->available_cents = $balance['available_cents'] === null
+                    ? null
+                    : (string) $balance['available_cents'];
+            });
         $templates = DB::table('office_estimate_templates')->whereIn('office_id', $assignments->pluck('office_id')->unique())->get(['office_id', 'template_data']);
         $officeTemplates = $templates->mapWithKeys(fn ($item) => [(string) $item->office_id => json_decode($item->template_data, true, 512, JSON_THROW_ON_ERROR)]);
         return Inertia::render('estimates/create', [...$this->headerOptions(), 'defaultOfficeName' => $scope ? (DB::table('offices')->where('id', $scope->office_id)->value('name') ?? '') : '', 'assignments' => $assignments, 'officeTemplates' => $officeTemplates,
@@ -91,6 +100,12 @@ class EstimateDraftController extends Controller
             $created = $legacy->create(['aip_activity_office_id' => $assignmentId, 'title' => $form['title'],
                 'circular_paragraph' => $form['circular_paragraph'] ?? null,
                 'items' => [['description' => 'Draft snapshot', 'rate_in_cents' => 0, 'units' => 1, 'people' => 1]]]);
+            app(ActivityBalanceService::class)->ensureWithinAvailable(
+                $assignmentId,
+                (int) $form['total_in_cents'],
+                'form',
+                true
+            );
             DB::table('estimate_items')->where('estimate_id', $created['id'])->delete();
             $encoded = json_encode($form, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             DB::table('estimates')->where('id', $created['id'])->update(['created_by' => $request->user()->id,

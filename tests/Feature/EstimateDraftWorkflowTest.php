@@ -21,8 +21,17 @@ class EstimateDraftWorkflowTest extends TestCase
         DB::table('user_access_assignments')->insert(['user_id' => $user->id, 'role' => 'subject_director', 'office_id' => $office, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('user_officer_links')->insert(['user_id' => $user->id, 'officer_id' => $officer, 'created_at' => now(), 'updated_at' => now()]);
         $activity = DB::table('aip_activities')->insertGetId(['financial_year_id' => $year, 'activity_number' => $code, 'description' => 'Activity', 'created_at' => now(), 'updated_at' => now()]);
-        $link = DB::table('aip_activity_offices')->insertGetId(['aip_activity_id' => $activity, 'office_id' => $office, 'officer_id' => $officer, 'created_at' => now(), 'updated_at' => now()]);
-        return [$user, $link, $year];
+                $link = DB::table('aip_activity_offices')->insertGetId(['aip_activity_id' => $activity, 'office_id' => $office, 'officer_id' => $officer, 'created_at' => now(), 'updated_at' => now()]);
+
+                DB::table('aip_allocations')->insert([
+                    'aip_activity_office_id' => $link,
+                    'amount' => '100000.00',
+                    'revision' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return [$user, $link, $year];
     }
 
     private function form(): array

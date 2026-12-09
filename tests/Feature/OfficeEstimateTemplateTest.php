@@ -77,6 +77,13 @@ class OfficeEstimateTemplateTest extends TestCase
         $officerOne = DB::table('user_officer_links')->where('user_id', $directorOne->id)->value('officer_id');
         $officerTwo = DB::table('user_officer_links')->where('user_id', $directorTwo->id)->value('officer_id');
         $linkOne = DB::table('aip_activity_offices')->insertGetId(['aip_activity_id' => $activity, 'office_id' => $one, 'officer_id' => $officerOne, 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('aip_allocations')->insert([
+                    'aip_activity_office_id' => $linkOne,
+                    'amount' => '100000.00',
+                    'revision' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
         DB::table('aip_activity_offices')->insert(['aip_activity_id' => $activity, 'office_id' => $two, 'officer_id' => $officerTwo, 'created_at' => now(), 'updated_at' => now()]);
         $this->actingAs($directorOne)->get('/estimates/create')->assertOk()->assertInertia(fn ($p) => $p
             ->has('assignments', 1)->where('assignments.0.id', $linkOne)
