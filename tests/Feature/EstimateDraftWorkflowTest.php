@@ -115,4 +115,21 @@ class EstimateDraftWorkflowTest extends TestCase
         $this->get('/estimates/'.$estimate->id.'/print')->assertRedirect(route('login'));
     }
 
+    public function test_edit_above_available_balance_is_rejected(): void
+    {
+        [$user, $link] = $this->director('ZONE-A');
+        $this->actingAs($user)->post('/estimates', [
+            'aip_activity_office_id' => $link,
+            'form' => $this->form(),
+        ])->assertSessionHasNoErrors();
+        $estimate = DB::table('estimates')->first();
+        $originalForm = $estimate->form_data;
+        $changed = $this->form();
+        $changed['title'] = 'Amount above balance';
+        $changed['sections'][0]['rows'][1]['manual'] = '100000.00';
+        $this->put('/estimates/'.$estimate->id, ['form' => $changed])->assertSessionHasErrors('form');
+        $this->assertSame($originalForm, DB::table('estimates')->where('id', $estimate->id)->value('form_data'));
+        $this->assertDatabaseCount('estimate_draft_events', 1);
+    }
+
 }

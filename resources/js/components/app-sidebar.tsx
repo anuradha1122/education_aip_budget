@@ -11,15 +11,17 @@ import {
 } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import {
-    Building2,
-    Landmark,
-    LayoutGrid,
-} from 'lucide-react';
+import { Building2, Landmark, LayoutGrid } from 'lucide-react';
 import AppLogo from './app-logo';
 
+type SidebarSharedData = SharedData & {
+    permissions: SharedData['permissions'] & {
+        view_programme_actuals: boolean;
+    };
+};
+
 export function AppSidebar() {
-    const { permissions } = usePage<SharedData>().props;
+    const { permissions } = usePage<SidebarSharedData>().props;
 
     const mainNavItems: NavItem[] = [
         {
@@ -30,12 +32,15 @@ export function AppSidebar() {
     ];
 
     if (permissions?.manage_user_accounts) {
-        mainNavItems.push({ title: 'Users', url: '/user-management', icon: Building2 });
+        mainNavItems.push({
+            title: 'Users',
+            url: '/user-management',
+            icon: Building2,
+        });
     }
 
     if (permissions?.manage_organisational_data) {
         mainNavItems.push(
-            
             {
                 title: 'Offices',
                 url: '/offices',
@@ -75,7 +80,6 @@ export function AppSidebar() {
             url: '/programme-types',
             icon: Building2,
         });
-
     }
 
     if (permissions?.manage_financial_years) {
@@ -87,15 +91,27 @@ export function AppSidebar() {
     }
 
     if (permissions?.manage_estimate_approvals) {
-        mainNavItems.push({ title: 'Estimate approvals', url: '/estimate-approvals', icon: LayoutGrid });
+        mainNavItems.push({
+            title: 'Estimate approvals',
+            url: '/estimate-approvals',
+            icon: LayoutGrid,
+        });
     }
 
     if (permissions?.manage_estimate_templates) {
-        mainNavItems.push({ title: 'Estimate templates', url: '/estimate-templates', icon: LayoutGrid });
+        mainNavItems.push({
+            title: 'Estimate templates',
+            url: '/estimate-templates',
+            icon: LayoutGrid,
+        });
     }
 
     if (permissions?.correct_estimate_references) {
-        mainNavItems.push({ title: 'Estimate references', url: '/estimate-references', icon: LayoutGrid });
+        mainNavItems.push({
+            title: 'Estimate references',
+            url: '/estimate-references',
+            icon: LayoutGrid,
+        });
     }
 
     if (permissions?.view_aip_register) {
@@ -107,7 +123,19 @@ export function AppSidebar() {
     }
 
     if (permissions?.access_estimate_drafts) {
-        mainNavItems.push({ title: 'Estimates', url: '/estimates', icon: LayoutGrid });
+        mainNavItems.push({
+            title: 'Estimates',
+            url: '/estimates',
+            icon: LayoutGrid,
+        });
+    }
+
+    if (permissions?.view_programme_actuals) {
+        mainNavItems.push({
+            title: 'Programme actuals',
+            url: '/programme-actuals',
+            icon: LayoutGrid,
+        });
     }
 
     if (permissions?.manage_organisational_data) {
