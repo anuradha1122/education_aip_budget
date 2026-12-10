@@ -3,8 +3,8 @@
 ## Purpose
 
 The system tracks the allocation available to an activity and office.
-It considers both recorded actual expenditure and approved estimates
-that have not yet had actual data entered.
+It considers recorded actual expenditure and approved estimates that
+have not yet had actual data entered.
 
 ## Balance calculation
 
@@ -25,8 +25,8 @@ allocation has not been entered, the available balance is unknown.
   saved and counted.
 - The balance is checked when creating and editing a draft.
 - The balance is checked again when approving a submitted estimate.
-- Once actual data is saved, the estimate hold is replaced by the
-  actual expenditure and optional stationery amount.
+- Once actual data is saved, the estimate hold is replaced by actual
+  expenditure and the optional stationery amount.
 - If actual expenditure is less than the approved estimate, the
   difference becomes available again.
 
@@ -64,9 +64,9 @@ The provincial rule uses the office type rather than a particular
 office code. If multiple active provincial-type offices exist, they are
 included in the provincial administrator's estimate scope.
 
-This office restriction is for the estimate-related functions described
-above; it does not itself change provincial-administrator permissions
-for other functions.
+This office restriction applies to the estimate-related functions
+described above. It does not itself change provincial-administrator
+permissions for other functions.
 
 ## Allocation edits and transfers
 
@@ -79,13 +79,27 @@ for other functions.
 
 ## Verification
 
-Automated tests cover balance calculation, holds, estimate approval,
-actual entry, office access, allocation edits, and transfers.
+The main automated suite uses the project's `phpunit.xml` configuration.
+It covers balance calculation, holds, estimate approval, actual entry,
+office access, allocation edits, and transfers.
 
-Browser checks are also needed for the roles and office data used in the
-application. A separate MySQL concurrency check is needed to verify
-simultaneous transactions; sequential tests alone do not prove
-concurrent behavior.
+A separate MySQL configuration, `phpunit.mysql.xml`, targets the
+`education_aip_budget_concurrency_test` database. It must not be pointed
+at application data.
+
+The MySQL simultaneous-approval test starts two separate PHP processes
+against the same allocation. In the recorded test run, one Rs. 60,000
+estimate was approved and the other was rejected against a
+Rs. 100,000 allocation.
+
+The test creates uniquely named records in the dedicated test database
+and leaves those records for inspection. It does not clear existing
+records. It covers one coordinated approval scenario; it does not prove
+all possible timings or concurrency between other operations.
+
+Run that test with:
+
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --configuration phpunit.mysql.xml --filter ConcurrentEstimateApprovalTest
 
 Before deployment, review any existing approved estimates that do not
 have a valid saved `total_in_cents`, because their holds cannot be
