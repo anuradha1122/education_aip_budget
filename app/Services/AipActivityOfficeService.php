@@ -13,8 +13,8 @@ class AipActivityOfficeService
      * Link an office to a common AIP activity.
      *
      * Subject and officer are optional together. When supplied,
-     * they must belong to the selected office and have an active
-     * officer–subject assignment.
+     * the officer must belong to the selected office and have an
+     * active assignment to the shared subject.
      */
     public function create(array $input, ?User $actor = null): int
     {
@@ -81,7 +81,9 @@ class AipActivityOfficeService
             }
 
             if (! $office->is_active) {
-                throw ValidationException::withMessages(['office_id' => 'Select an active office.']);
+                throw ValidationException::withMessages([
+                    'office_id' => 'Select an active office.',
+                ]);
             }
 
             $alreadyLinked = DB::table('aip_activity_offices')
@@ -121,21 +123,20 @@ class AipActivityOfficeService
                 }
 
                 if (! $officer->is_active) {
-                    throw ValidationException::withMessages(['officer_id' => 'Select an active officer.']);
+                    throw ValidationException::withMessages([
+                        'officer_id' => 'Select an active officer.',
+                    ]);
                 }
+
                 if (! $subject->is_active) {
-                    throw ValidationException::withMessages(['subject_id' => 'Select an active subject.']);
+                    throw ValidationException::withMessages([
+                        'subject_id' => 'Select an active subject.',
+                    ]);
                 }
 
                 if ((string) $officer->office_id !== (string) $office->id) {
                     throw ValidationException::withMessages([
                         'officer_id' => 'The officer must belong to the selected office.',
-                    ]);
-                }
-
-                if ((string) $subject->office_id !== (string) $office->id) {
-                    throw ValidationException::withMessages([
-                        'subject_id' => 'The subject must belong to the selected office.',
                     ]);
                 }
 

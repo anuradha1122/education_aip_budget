@@ -495,3 +495,4 @@ Route::middleware(['auth', 'can:manage-aip-assignments'])->group(function () {
 });
 
 require __DIR__.'/programme-actuals.php';
+require __DIR__.'/activity-ledger.php';

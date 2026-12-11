@@ -136,6 +136,12 @@ export function AppSidebar() {
             url: '/programme-actuals',
             icon: LayoutGrid,
         });
+
+        mainNavItems.push({
+            title: 'Activity ledger',
+            url: '/activity-ledger',
+            icon: LayoutGrid,
+        });
     }
 
     if (permissions?.manage_organisational_data) {

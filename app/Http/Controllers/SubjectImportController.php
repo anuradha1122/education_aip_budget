@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Office;
 use App\Models\Subject;
 use App\Services\SubjectService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +20,6 @@ use PhpOffice\PhpSpreadsheet\Reader\Exception as ReaderException;
 class SubjectImportController extends Controller
 {
     private const EXPECTED_HEADERS = [
-        'Office code',
         'Subject code',
         'Subject name',
         'Status',
@@ -39,50 +37,67 @@ class SubjectImportController extends Controller
     public function validateFile(Request $request): Response
     {
         $request->session()->forget('subject_import_review');
+
         $result = $this->readWorkbook($request);
 
         if ($result['invalid'] === 0) {
             $request->session()->put('subject_import_review', [
                 'user_id' => $request->user()->id,
-                'hash' => hash_file('sha256', $request->file('file')->getRealPath()),
-                'office_ids' => array_column($result['rows'], 'office_id'),
+                'hash' => hash_file(
+                    'sha256',
+                    $request->file('file')->getRealPath()
+                ),
             ]);
         }
 
-        return Inertia::render('subjects/import', ['result' => $result]);
+        return Inertia::render('subjects/import', [
+            'result' => $result,
+        ]);
     }
 
-    public function store(Request $request, SubjectService $subjectService): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        SubjectService $subjectService
+    ): RedirectResponse {
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx', 'max:2048'],
         ]);
 
         $review = $request->session()->pull('subject_import_review');
-        $hash = hash_file('sha256', $request->file('file')->getRealPath());
 
-        if (! is_array($review)
+        $hash = hash_file(
+            'sha256',
+            $request->file('file')->getRealPath()
+        );
+
+        if (
+            ! is_array($review)
             || ($review['user_id'] ?? null) !== $request->user()->id
             || ! is_string($review['hash'] ?? null)
-            || ! hash_equals($review['hash'], $hash)) {
+            || ! hash_equals($review['hash'], $hash)
+        ) {
             throw ValidationException::withMessages([
                 'file' => 'The selected file has changed or has not been reviewed. Validate it again before importing.',
             ]);
         }
 
+        // Recheck the workbook against the current database before saving.
         $result = $this->readWorkbook($request);
 
-        if ($result['invalid'] > 0 || ($review['office_ids'] ?? null) !== array_column($result['rows'], 'office_id')) {
+        if ($result['invalid'] > 0) {
             throw ValidationException::withMessages([
-                'file' => 'The workbook is no longer valid or an office has changed. Validate it again before importing.',
+                'file' => 'The workbook is no longer valid. Validate it again before importing.',
             ]);
         }
 
         try {
-            DB::transaction(function () use ($result, $subjectService, $request) {
+            DB::transaction(function () use (
+                $result,
+                $subjectService,
+                $request
+            ) {
                 foreach ($result['rows'] as $row) {
                     $subjectService->create([
-                        'office_id' => $row['office_id'],
                         'code' => $row['code'],
                         'name' => $row['name'],
                         'is_active' => $row['status'] === 'active',
@@ -127,9 +142,9 @@ class SubjectImportController extends Controller
                 ]);
             }
 
-            if ($totalColumns > 4) {
+            if ($totalColumns > 3) {
                 throw ValidationException::withMessages([
-                    'file' => 'The workbook must contain only the four template columns.',
+                    'file' => 'The workbook must contain only the three template columns.',
                 ]);
             }
 
@@ -144,7 +159,7 @@ class SubjectImportController extends Controller
             $sheet = $spreadsheet->getActiveSheet();
             $headers = [];
 
-            foreach (['A1', 'B1', 'C1', 'D1'] as $address) {
+            foreach (['A1', 'B1', 'C1'] as $address) {
                 $cell = $sheet->getCell($address);
 
                 if ($cell->getDataType() === DataType::TYPE_FORMULA) {
@@ -162,19 +177,11 @@ class SubjectImportController extends Controller
                 ]);
             }
 
-            $offices = [];
-
-            foreach (Office::query()->get(['id', 'code']) as $office) {
-                $officeCode = mb_strtoupper(trim($office->code));
-                $offices[$officeCode] = $office->id;
-            }
-
             $existingCodes = [];
 
-            foreach (Subject::query()->get(['office_id', 'code']) as $subject) {
+            foreach (Subject::query()->get(['code']) as $subject) {
                 $code = mb_strtoupper(trim($subject->code));
-
-                $existingCodes[$subject->office_id][$code] = true;
+                $existingCodes[$code] = true;
             }
 
             $seenCodes = [];
@@ -182,10 +189,9 @@ class SubjectImportController extends Controller
 
             for ($rowNumber = 2; $rowNumber <= $totalRows; $rowNumber++) {
                 $cells = [
-                    'office_code' => $sheet->getCell('A'.$rowNumber),
-                    'code' => $sheet->getCell('B'.$rowNumber),
-                    'name' => $sheet->getCell('C'.$rowNumber),
-                    'status' => $sheet->getCell('D'.$rowNumber),
+                    'code' => $sheet->getCell('A'.$rowNumber),
+                    'name' => $sheet->getCell('B'.$rowNumber),
+                    'status' => $sheet->getCell('C'.$rowNumber),
                 ];
 
                 $hasFormula = false;
@@ -196,36 +202,27 @@ class SubjectImportController extends Controller
                     }
                 }
 
-                $officeCode = mb_strtoupper(
-                    trim((string) $cells['office_code']->getValue())
-                );
-
                 $code = mb_strtoupper(
                     trim((string) $cells['code']->getValue())
                 );
 
-                $name = trim((string) $cells['name']->getValue());
+                $name = trim(
+                    (string) $cells['name']->getValue()
+                );
 
                 $status = strtolower(
                     trim((string) $cells['status']->getValue())
                 );
 
-                if (
-                    $officeCode === ''
-                    && $code === ''
-                    && $name === ''
-                    && $status === ''
-                ) {
+                if ($code === '' && $name === '' && $status === '') {
                     continue;
                 }
 
                 $validator = Validator::make([
-                    'office_code' => $officeCode,
                     'code' => $code,
                     'name' => $name,
                     'status' => $status,
                 ], [
-                    'office_code' => ['required', 'string'],
                     'code' => ['required', 'string', 'max:50'],
                     'name' => ['required', 'string', 'max:255'],
                     'status' => [
@@ -240,28 +237,20 @@ class SubjectImportController extends Controller
                     $errors[] = 'Formulas are not allowed in import rows.';
                 }
 
-                $officeId = $offices[$officeCode] ?? null;
-
-                if ($officeCode !== '' && $officeId === null) {
-                    $errors[] = 'The office code does not exist in the system.';
-                }
-
-                if ($officeId !== null && $code !== '') {
-                    if (isset($seenCodes[$officeId][$code])) {
-                        $errors[] = 'The subject code is duplicated for this office in this file.';
+                if ($code !== '') {
+                    if (isset($seenCodes[$code])) {
+                        $errors[] = 'The subject code is duplicated in this file.';
                     }
 
-                    if (isset($existingCodes[$officeId][$code])) {
-                        $errors[] = 'The subject code already exists for this office.';
+                    if (isset($existingCodes[$code])) {
+                        $errors[] = 'The subject code already exists in the system.';
                     }
 
-                    $seenCodes[$officeId][$code] = true;
+                    $seenCodes[$code] = true;
                 }
 
                 $rows[] = [
                     'row' => $rowNumber,
-                    'office_code' => $officeCode,
-                    'office_id' => $officeId,
                     'code' => $code,
                     'name' => $name,
                     'status' => $status,

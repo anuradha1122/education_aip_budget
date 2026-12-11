@@ -242,7 +242,7 @@ class AipImportValidationTest extends TestCase
         $this->assertDatabaseCount('aip_activity_funding_entries', 0);
     }
 
-    public function test_supplied_subject_codes_are_checked_against_selected_office(): void
+    public function test_supplied_subject_codes_are_checked_against_shared_master_data(): void
     {
         $year = $this->year();
         $office = $this->office();
@@ -266,8 +266,9 @@ class AipImportValidationTest extends TestCase
             'financial_year_id' => $year, 'office_id' => $office, 'file' => $file,
         ])->assertOk()->assertInertia(fn (Assert $page) => $page
             ->has('result.rows.0.errors', 3)
-            ->where('result.rows.1.errors.0', 'Subject code was not found for the selected office.')
-            ->where('result.rows.2.errors.0', 'Subject code was not found for the selected office.')
+            ->has('result.rows.1.errors', 3)
+            ->where('result.rows.1.errors.0', 'Officer is required.')
+            ->where('result.rows.2.errors.0', 'Subject code was not found in master data.')
             ->has('result.rows.3.errors', 4));
         $this->assertDatabaseCount('aip_activities', 0);
         $this->assertDatabaseCount('aip_activity_offices', 0);
@@ -348,7 +349,7 @@ class AipImportValidationTest extends TestCase
             ->has('result.rows.0.errors', 2)
             ->where('result.rows.1.errors.0', 'Officer does not have an active assignment to this subject.')
             ->where('result.rows.2.errors.0', 'Officer does not have an active assignment to this subject.')
-            ->where('result.rows.3.errors.0', 'Subject code was not found for the selected office.')
+            ->where('result.rows.3.errors.0', 'Subject code was not found in master data.')
             ->has('result.rows.3.errors', 3)
             ->has('result.rows.4.errors', 3));
         $this->assertDatabaseCount('aip_activities', 0);

@@ -207,14 +207,13 @@ class AipImportController extends Controller
                     $errors[] = $identifierErrors['E'];
                 } elseif ($cells[4] !== '') {
                     $subjectMatches = DB::table('subjects')
-                        ->where('office_id', $office->id)
                         ->where('code', $cells[4])
                         ->limit(2)
                         ->get(['id', 'name', 'is_active']);
                     if ($subjectMatches->isEmpty()) {
-                        $errors[] = 'Subject code was not found for the selected office.';
+                        $errors[] = 'Subject code was not found in master data.';
                     } elseif ($subjectMatches->count() > 1) {
-                        $errors[] = 'Subject code matches more than one record in the selected office.';
+                        $errors[] = 'Subject code matches more than one record in master data.';
                     } elseif ($cells[5] !== '' && trim((string) $subjectMatches[0]->name) !== $cells[5]) {
                         $errors[] = 'Subject name differs from master data.';
                     }
@@ -409,7 +408,7 @@ class AipImportController extends Controller
             foreach ($result['rows'] as $row) {
                 $officers = DB::table('officers')->where('office_id', $office->id)
                     ->where('name', $row['officer'])->limit(2)->lockForUpdate()->get();
-                $subjects = DB::table('subjects')->where('office_id', $office->id)
+                $subjects = DB::table('subjects')
                     ->where('code', $row['subject_code'])->limit(2)->lockForUpdate()->get();
                 if ($officers->count() !== 1 || $subjects->count() !== 1) {
                     throw ValidationException::withMessages(['file' => 'Master data changed or is ambiguous. Review the workbook again.']);

@@ -19,15 +19,11 @@ class SubjectExportController extends Controller
                 $sheet = $spreadsheet->getActiveSheet();
                 $sheet->setTitle('Subjects');
 
-                $sheet->setCellValue('A1', 'Office code');
-                $sheet->setCellValue('B1', 'Office name');
-                $sheet->setCellValue('C1', 'Subject code');
-                $sheet->setCellValue('D1', 'Subject name');
-                $sheet->setCellValue('E1', 'Status');
+                $sheet->setCellValue('A1', 'Subject code');
+                $sheet->setCellValue('B1', 'Subject name');
+                $sheet->setCellValue('C1', 'Status');
 
                 $subjects = Subject::query()
-                    ->with('office:id,code,name')
-                    ->orderBy('office_id')
                     ->orderBy('code')
                     ->get();
 
@@ -36,30 +32,18 @@ class SubjectExportController extends Controller
                 foreach ($subjects as $subject) {
                     $sheet->setCellValueExplicit(
                         'A'.$row,
-                        $subject->office->code,
-                        DataType::TYPE_STRING
-                    );
-
-                    $sheet->setCellValueExplicit(
-                        'B'.$row,
-                        $subject->office->name,
-                        DataType::TYPE_STRING
-                    );
-
-                    $sheet->setCellValueExplicit(
-                        'C'.$row,
                         $subject->code,
                         DataType::TYPE_STRING
                     );
 
                     $sheet->setCellValueExplicit(
-                        'D'.$row,
+                        'B'.$row,
                         $subject->name,
                         DataType::TYPE_STRING
                     );
 
                     $sheet->setCellValue(
-                        'E'.$row,
+                        'C'.$row,
                         $subject->is_active ? 'Active' : 'Inactive'
                     );
 

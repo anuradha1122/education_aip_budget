@@ -61,34 +61,72 @@ class AipActivityService
             $officerId = $validated['officer_id'] ?? null;
 
             if ($subjectId !== null && $officerId !== null) {
-                $officeId = DB::table('officers')->where('id', $officerId)->value('office_id');
-                $office = $officeId === null ? null : DB::table('offices')->where('id', $officeId)->lockForUpdate()->first();
-                $officer = DB::table('officers')->where('id', $officerId)->lockForUpdate()->first();
-                $subject = DB::table('subjects')->where('id', $subjectId)->lockForUpdate()->first();
+                $officeId = DB::table('officers')
+                    ->where('id', $officerId)
+                    ->value('office_id');
+
+                $office = $officeId === null
+                    ? null
+                    : DB::table('offices')
+                        ->where('id', $officeId)
+                        ->lockForUpdate()
+                        ->first();
+
+                $officer = DB::table('officers')
+                    ->where('id', $officerId)
+                    ->lockForUpdate()
+                    ->first();
+
+                $subject = DB::table('subjects')
+                    ->where('id', $subjectId)
+                    ->lockForUpdate()
+                    ->first();
 
                 if ($officer === null) {
-                    throw ValidationException::withMessages(['officer_id' => 'The selected officer does not exist.']);
+                    throw ValidationException::withMessages([
+                        'officer_id' => 'The selected officer does not exist.',
+                    ]);
                 }
+
                 if ($subject === null) {
-                    throw ValidationException::withMessages(['subject_id' => 'The selected subject does not exist.']);
+                    throw ValidationException::withMessages([
+                        'subject_id' => 'The selected subject does not exist.',
+                    ]);
                 }
-                if (! $office || ! $office->is_active || (string) $officer->office_id !== (string) $office->id) {
-                    throw ValidationException::withMessages(['officer_id' => 'The officer must belong to an active office.']);
+
+                if (
+                    ! $office
+                    || ! $office->is_active
+                    || (string) $officer->office_id !== (string) $office->id
+                ) {
+                    throw ValidationException::withMessages([
+                        'officer_id' => 'The officer must belong to an active office.',
+                    ]);
                 }
+
                 if (! $officer->is_active) {
-                    throw ValidationException::withMessages(['officer_id' => 'Select an active officer.']);
+                    throw ValidationException::withMessages([
+                        'officer_id' => 'Select an active officer.',
+                    ]);
                 }
+
                 if (! $subject->is_active) {
-                    throw ValidationException::withMessages(['subject_id' => 'Select an active subject.']);
+                    throw ValidationException::withMessages([
+                        'subject_id' => 'Select an active subject.',
+                    ]);
                 }
-                if ((string) $officer->office_id !== (string) $subject->office_id) {
-                    throw ValidationException::withMessages(['subject_id' => 'The subject and officer must belong to the same office.']);
-                }
+
                 $assignment = DB::table('officer_subject_assignments')
-                    ->where('officer_id', $officerId)->where('subject_id', $subjectId)
-                    ->whereNull('ended_at')->lockForUpdate()->first();
+                    ->where('officer_id', $officerId)
+                    ->where('subject_id', $subjectId)
+                    ->whereNull('ended_at')
+                    ->lockForUpdate()
+                    ->first();
+
                 if ($assignment === null) {
-                    throw ValidationException::withMessages(['subject_id' => 'The officer is not assigned to this subject.']);
+                    throw ValidationException::withMessages([
+                        'subject_id' => 'The officer is not assigned to this subject.',
+                    ]);
                 }
             }
 
@@ -96,8 +134,12 @@ class AipActivityService
                 'financial_year_id' => $year->id,
                 'activity_number' => $validated['activity_number'],
                 'description' => $validated['description'],
-                'level' => ($validated['level'] ?? '') === '' ? null : $validated['level'],
-                'location' => ($validated['location'] ?? '') === '' ? null : $validated['location'],
+                'level' => ($validated['level'] ?? '') === ''
+                    ? null
+                    : $validated['level'],
+                'location' => ($validated['location'] ?? '') === ''
+                    ? null
+                    : $validated['location'],
                 'subject_id' => $subjectId,
                 'officer_id' => $officerId,
             ]);

@@ -3,30 +3,19 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { type FormEvent } from 'react';
 
-type Office = {
-    id: number;
-    code: string;
-    name: string;
-    is_active: boolean;
-};
-
 type Subject = {
     id: number;
-    office_id: number;
     code: string;
     name: string;
     is_active: boolean;
-    office?: Office | null;
 };
 
 type Props = {
     subjects: Subject[];
-    offices: Office[];
     editingSubject: Subject | null;
 };
 
 type SubjectForm = {
-    office_id: string;
     code: string;
     name: string;
     is_active: boolean;
@@ -38,18 +27,12 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function SubjectIndex(props: Props) {
-    return (
-        <SubjectPage
-            key={props.editingSubject?.id ?? 'new'}
-            {...props}
-        />
-    );
+    return <SubjectPage key={props.editingSubject?.id ?? 'new'} {...props} />;
 }
 
-function SubjectPage({ subjects, offices, editingSubject }: Props) {
+function SubjectPage({ subjects, editingSubject }: Props) {
     const { data, setData, post, put, processing, errors, reset } =
         useForm<SubjectForm>({
-            office_id: editingSubject ? String(editingSubject.office_id) : '',
             code: editingSubject?.code ?? '',
             name: editingSubject?.name ?? '',
             is_active: editingSubject?.is_active ?? true,
@@ -78,7 +61,7 @@ function SubjectPage({ subjects, offices, editingSubject }: Props) {
                     </h1>
 
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Create, update and deactivate subjects.
+                        Manage shared subjects used by all offices.
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
@@ -113,40 +96,6 @@ function SubjectPage({ subjects, offices, editingSubject }: Props) {
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-2"
                     >
-                        <div>
-                            <label
-                                htmlFor="office_id"
-                                className="mb-1 block text-sm font-medium"
-                            >
-                                Office
-                            </label>
-
-                            <select
-                                id="office_id"
-                                value={data.office_id}
-                                onChange={(event) =>
-                                    setData('office_id', event.target.value)
-                                }
-                                required
-                                className="w-full rounded-md border bg-background p-2"
-                            >
-                                <option value="">Select an office</option>
-
-                                {offices.map((office) => (
-                                    <option key={office.id} value={office.id}>
-                                        {office.code} — {office.name}
-                                        {!office.is_active ? ' (Inactive)' : ''}
-                                    </option>
-                                ))}
-                            </select>
-
-                            {errors.office_id && (
-                                <p className="mt-1 text-sm text-red-600">
-                                    {errors.office_id}
-                                </p>
-                            )}
-                        </div>
-
                         <div>
                             <label
                                 htmlFor="code"
@@ -235,11 +184,16 @@ function SubjectPage({ subjects, offices, editingSubject }: Props) {
                                 disabled={processing}
                                 className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
                             >
-                                {editingSubject ? 'Save changes' : 'Create subject'}
+                                {editingSubject
+                                    ? 'Save changes'
+                                    : 'Create subject'}
                             </button>
 
                             {editingSubject && (
-                                <Link href="/subjects" className="text-sm underline">
+                                <Link
+                                    href="/subjects"
+                                    className="text-sm underline"
+                                >
                                     Cancel editing
                                 </Link>
                             )}
@@ -248,13 +202,14 @@ function SubjectPage({ subjects, offices, editingSubject }: Props) {
                 </section>
 
                 <section className="rounded-lg border p-4">
-                    <h2 className="mb-4 text-lg font-semibold">Subjects</h2>
+                    <h2 className="mb-4 text-lg font-semibold">
+                        Subjects
+                    </h2>
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b">
-                                    <th className="p-2">Office</th>
                                     <th className="p-2">Code</th>
                                     <th className="p-2">Name</th>
                                     <th className="p-2">Status</th>
@@ -265,21 +220,23 @@ function SubjectPage({ subjects, offices, editingSubject }: Props) {
                             <tbody>
                                 {subjects.length === 0 ? (
                                     <tr>
-                                        <td colSpan={5} className="p-2">
+                                        <td colSpan={4} className="p-2">
                                             No subjects found.
                                         </td>
                                     </tr>
                                 ) : (
                                     subjects.map((subject) => (
-                                        <tr key={subject.id} className="border-b">
+                                        <tr
+                                            key={subject.id}
+                                            className="border-b"
+                                        >
                                             <td className="p-2">
-                                                {subject.office
-                                                    ? `${subject.office.code} — ${subject.office.name}`
-                                                    : 'Not available'}
+                                                {subject.code}
                                             </td>
 
-                                            <td className="p-2">{subject.code}</td>
-                                            <td className="p-2">{subject.name}</td>
+                                            <td className="p-2">
+                                                {subject.name}
+                                            </td>
 
                                             <td className="p-2">
                                                 {subject.is_active

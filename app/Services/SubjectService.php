@@ -4,29 +4,42 @@ namespace App\Services;
 
 use App\Models\Subject;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SubjectService
 {
-    public function create(array $data, ?User $actor = null): Subject
-    {
+    public function create(
+        array $data,
+        ?User $actor = null
+    ): Subject {
         $validated = $this->validatedData($data);
 
-        return DB::transaction(function () use ($validated, $actor) {
-            $subject = Subject::create($validated);
+        try {
+            return DB::transaction(function () use (
+                $validated,
+                $actor
+            ) {
+                $subject = Subject::create($validated);
 
-            $this->recordAudit(
-                $subject,
-                $actor,
-                'created',
-                null,
-                $this->values($subject)
-            );
+                $this->recordAudit(
+                    $subject,
+                    $actor,
+                    'created',
+                    null,
+                    $this->values($subject)
+                );
 
-            return $subject;
-        });
+                return $subject;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            throw ValidationException::withMessages([
+                'code' => 'This subject code is already in use.',
+            ]);
+        }
     }
 
     public function update(
@@ -34,43 +47,68 @@ class SubjectService
         array $data,
         ?User $actor = null
     ): Subject {
-        return DB::transaction(function () use ($subject, $data, $actor) {
-            $subject = Subject::query()
-                ->lockForUpdate()
-                ->findOrFail($subject->id);
-
-            $validated = $this->validatedData($data, $subject);
-            $oldValues = $this->values($subject);
-
-            $subject->fill($validated);
-
-            if (! $subject->isDirty(['office_id', 'code', 'name', 'is_active'])) {
-                return $subject;
-            }
-
-            $subject->save();
-            $subject->refresh();
-
-            $this->recordAudit(
+        try {
+            return DB::transaction(function () use (
                 $subject,
-                $actor,
-                'updated',
-                $oldValues,
-                $this->values($subject)
-            );
+                $data,
+                $actor
+            ) {
+                $subject = Subject::query()
+                    ->lockForUpdate()
+                    ->findOrFail($subject->id);
 
-            return $subject;
-        });
+                $validated = $this->validatedData(
+                    $data,
+                    $subject
+                );
+
+                $oldValues = $this->values($subject);
+
+                $subject->fill($validated);
+
+                if (
+                    ! $subject->isDirty([
+                        'code',
+                        'name',
+                        'is_active',
+                    ])
+                ) {
+                    return $subject;
+                }
+
+                $subject->save();
+                $subject->refresh();
+
+                $this->recordAudit(
+                    $subject,
+                    $actor,
+                    'updated',
+                    $oldValues,
+                    $this->values($subject)
+                );
+
+                return $subject;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            throw ValidationException::withMessages([
+                'code' => 'This subject code is already in use.',
+            ]);
+        }
     }
 
-    public function deactivate(Subject $subject, ?User $actor = null): Subject
-    {
-        return $this->update($subject, [
-            'office_id' => $subject->office_id,
-            'code' => $subject->code,
-            'name' => $subject->name,
-            'is_active' => false,
-        ], $actor);
+    public function deactivate(
+        Subject $subject,
+        ?User $actor = null
+    ): Subject {
+        return $this->update(
+            $subject,
+            [
+                'code' => $subject->code,
+                'name' => $subject->name,
+                'is_active' => false,
+            ],
+            $actor
+        );
     }
 
     private function validatedData(
@@ -78,7 +116,9 @@ class SubjectService
         ?Subject $subject = null
     ): array {
         if (isset($data['code']) && is_string($data['code'])) {
-            $data['code'] = mb_strtoupper(trim($data['code']));
+            $data['code'] = mb_strtoupper(
+                trim($data['code'])
+            );
         }
 
         if (isset($data['name']) && is_string($data['name'])) {
@@ -86,17 +126,11 @@ class SubjectService
         }
 
         return Validator::make($data, [
-            'office_id' => [
-                'required',
-                'integer',
-                Rule::exists('offices', 'id'),
-            ],
             'code' => [
                 'required',
                 'string',
                 'max:50',
                 Rule::unique('subjects', 'code')
-                    ->where('office_id', $data['office_id'] ?? null)
                     ->ignore($subject?->id),
             ],
             'name' => [
@@ -114,6 +148,10 @@ class SubjectService
     private function values(Subject $subject): array
     {
         return [
+            /*
+             * Keep the existing office value in audit snapshots as
+             * historical information. New subjects will have no office.
+             */
             'office_id' => $subject->office_id,
             'code' => $subject->code,
             'name' => $subject->name,
@@ -126,7 +164,7 @@ class SubjectService
         ?User $actor,
         string $action,
         ?array $oldValues,
-        array $newValues
+        ?array $newValues
     ): void {
         DB::table('subject_audit_events')->insert([
             'subject_id' => $subject->id,
@@ -134,8 +172,16 @@ class SubjectService
             'action' => $action,
             'old_values' => $oldValues === null
                 ? null
-                : json_encode($oldValues, JSON_THROW_ON_ERROR),
-            'new_values' => json_encode($newValues, JSON_THROW_ON_ERROR),
+                : json_encode(
+                    $oldValues,
+                    JSON_THROW_ON_ERROR
+                ),
+            'new_values' => $newValues === null
+                ? null
+                : json_encode(
+                    $newValues,
+                    JSON_THROW_ON_ERROR
+                ),
             'created_at' => now(),
             'updated_at' => now(),
         ]);

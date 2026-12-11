@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Office;
 use App\Services\SubjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -12,12 +11,9 @@ class SubjectServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_creates_a_subject_and_normalises_details(): void
+    public function test_it_creates_a_shared_subject_and_normalises_details(): void
     {
-        $office = $this->office('OFF-01');
-
         $subject = app(SubjectService::class)->create([
-            'office_id' => $office->id,
             'code' => ' sub-01 ',
             'name' => ' Test subject ',
             'is_active' => true,
@@ -25,79 +21,66 @@ class SubjectServiceTest extends TestCase
 
         $this->assertDatabaseHas('subjects', [
             'id' => $subject->id,
-            'office_id' => $office->id,
+            'office_id' => null,
             'code' => 'SUB-01',
             'name' => 'Test subject',
             'is_active' => true,
         ]);
     }
 
-    public function test_it_rejects_a_duplicate_code_in_the_same_office(): void
+    public function test_it_rejects_a_duplicate_code_across_the_system(): void
     {
-        $office = $this->office('OFF-01');
         $service = app(SubjectService::class);
 
         $service->create([
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'First subject',
             'is_active' => true,
         ]);
 
-        $this->expectException(ValidationException::class);
+        try {
+            $service->create([
+                'code' => ' sub-01 ',
+                'name' => 'Duplicate subject',
+                'is_active' => true,
+            ]);
 
-        $service->create([
-            'office_id' => $office->id,
-            'code' => ' sub-01 ',
-            'name' => 'Duplicate subject',
-            'is_active' => true,
-        ]);
+            $this->fail('A duplicate subject code must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('code', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('subjects', 1);
     }
 
-    public function test_it_allows_the_same_code_in_a_different_office(): void
+    public function test_it_requires_a_subject_code(): void
     {
-        $firstOffice = $this->office('OFF-01');
-        $secondOffice = $this->office('OFF-02');
-        $service = app(SubjectService::class);
-
-        foreach ([$firstOffice, $secondOffice] as $office) {
-            $service->create([
-                'office_id' => $office->id,
-                'code' => 'SUB-01',
+        try {
+            app(SubjectService::class)->create([
+                'code' => '',
                 'name' => 'Test subject',
                 'is_active' => true,
             ]);
+
+            $this->fail('A subject code is required.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('code', $exception->errors());
         }
 
-        $this->assertDatabaseCount('subjects', 2);
-    }
-
-    public function test_it_rejects_an_office_that_does_not_exist(): void
-    {
-        $this->expectException(ValidationException::class);
-
-        app(SubjectService::class)->create([
-            'office_id' => 999999,
-            'code' => 'SUB-01',
-            'name' => 'Test subject',
-            'is_active' => true,
-        ]);
+        $this->assertDatabaseCount('subjects', 0);
     }
 
     public function test_it_allows_a_subject_to_keep_its_code_when_updated(): void
     {
-        $office = $this->office('OFF-01');
         $service = app(SubjectService::class);
 
         $subject = $service->create([
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'Original name',
             'is_active' => true,
         ]);
 
         $service->update($subject, [
-            'office_id' => $office->id,
             'code' => ' sub-01 ',
             'name' => 'Updated name',
             'is_active' => true,
@@ -110,13 +93,45 @@ class SubjectServiceTest extends TestCase
         ]);
     }
 
+    public function test_it_rejects_changing_a_subject_to_an_existing_code(): void
+    {
+        $service = app(SubjectService::class);
+
+        $service->create([
+            'code' => 'SUB-01',
+            'name' => 'First subject',
+            'is_active' => true,
+        ]);
+
+        $second = $service->create([
+            'code' => 'SUB-02',
+            'name' => 'Second subject',
+            'is_active' => true,
+        ]);
+
+        try {
+            $service->update($second, [
+                'code' => ' sub-01 ',
+                'name' => 'Second subject',
+                'is_active' => true,
+            ]);
+
+            $this->fail('An existing subject code must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('code', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('subjects', [
+            'id' => $second->id,
+            'code' => 'SUB-02',
+        ]);
+    }
+
     public function test_it_deactivates_a_subject_without_deleting_it(): void
     {
-        $office = $this->office('OFF-01');
         $service = app(SubjectService::class);
 
         $subject = $service->create([
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'Test subject',
             'is_active' => true,
@@ -128,15 +143,7 @@ class SubjectServiceTest extends TestCase
             'id' => $subject->id,
             'is_active' => false,
         ]);
-    }
 
-    private function office(string $code): Office
-    {
-        return Office::create([
-            'code' => $code,
-            'name' => 'Test office '.$code,
-            'type' => 'zonal',
-            'is_active' => true,
-        ]);
+        $this->assertDatabaseCount('subjects', 1);
     }
 }

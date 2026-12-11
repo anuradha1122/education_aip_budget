@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Office;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,10 +45,8 @@ class SubjectImportValidationTest extends TestCase
 
     public function test_an_administrator_can_validate_without_saving(): void
     {
-        $this->office('OFF-01');
-
         $file = $this->workbook([
-            [' off-01 ', ' sub-01 ', 'Test subject', 'Active'],
+            [' sub-01 ', 'Test subject', 'Active'],
         ]);
 
         $this->actingAs($this->administrator())
@@ -59,8 +56,10 @@ class SubjectImportValidationTest extends TestCase
                 ->component('subjects/import')
                 ->where('result.total', 1)
                 ->where('result.invalid', 0)
-                ->where('result.rows.0.office_code', 'OFF-01')
                 ->where('result.rows.0.code', 'SUB-01')
+                ->where('result.rows.0.name', 'Test subject')
+                ->where('result.rows.0.status', 'active')
+                ->where('result.rows.0.errors', [])
             );
 
         $this->assertDatabaseCount('subjects', 0);
@@ -69,23 +68,19 @@ class SubjectImportValidationTest extends TestCase
 
     public function test_duplicate_and_invalid_rows_are_reported(): void
     {
-        $office = $this->office('OFF-01');
-        $this->office('OFF-02');
-
         Subject::create([
-            'office_id' => $office->id,
+            'office_id' => null,
             'code' => 'EXISTING',
             'name' => 'Existing subject',
             'is_active' => true,
         ]);
 
         $file = $this->workbook([
-            ['OFF-01', 'EXISTING', 'Existing code', 'active'],
-            ['OFF-01', 'NEW-01', 'First occurrence', 'active'],
-            ['OFF-01', 'new-01', 'Duplicate', 'inactive'],
-            ['OFF-02', 'NEW-01', 'Same code, different office', 'active'],
-            ['MISSING', 'NEW-02', 'Unknown office', 'active'],
-            ['OFF-01', 'NEW-03', 'Invalid status', 'unknown'],
+            ['EXISTING', 'Existing code', 'active'],
+            ['NEW-01', 'First occurrence', 'active'],
+            ['new-01', 'Duplicate', 'inactive'],
+            ['NEW-02', 'Invalid status', 'unknown'],
+            ['NEW-03', 'Valid subject', 'active'],
         ]);
 
         $this->actingAs($this->administrator())
@@ -93,23 +88,23 @@ class SubjectImportValidationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('subjects/import')
-                ->where('result.total', 6)
-                ->where('result.invalid', 4)
-                ->where('result.rows.3.errors', [])
+                ->where('result.total', 5)
+                ->where('result.invalid', 3)
+                ->where(
+                    'result.rows.0.errors.0',
+                    'The subject code already exists in the system.'
+                )
+                ->where('result.rows.1.errors', [])
+                ->where(
+                    'result.rows.2.errors.0',
+                    'The subject code is duplicated in this file.'
+                )
+                ->has('result.rows.3.errors', 1)
+                ->where('result.rows.4.errors', [])
             );
 
         $this->assertDatabaseCount('subjects', 1);
         $this->assertDatabaseCount('subject_audit_events', 0);
-    }
-
-    private function office(string $code): Office
-    {
-        return Office::create([
-            'code' => $code,
-            'name' => 'Office '.$code,
-            'type' => 'zonal',
-            'is_active' => true,
-        ]);
     }
 
     private function administrator(): User
@@ -126,20 +121,23 @@ class SubjectImportValidationTest extends TestCase
     private function workbook(array $rows): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'subject_import_');
+
         $this->assertNotFalse($path);
 
         $this->temporaryFiles[] = $path;
 
         $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
 
-        $sheet->fromArray([
-            ['Office code', 'Subject code', 'Subject name', 'Status'],
-            ...$rows,
-        ]);
+        try {
+            $spreadsheet->getActiveSheet()->fromArray([
+                ['Subject code', 'Subject name', 'Status'],
+                ...$rows,
+            ]);
 
-        (new Xlsx($spreadsheet))->save($path);
-        $spreadsheet->disconnectWorksheets();
+            (new Xlsx($spreadsheet))->save($path);
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+        }
 
         return new UploadedFile(
             $path,

@@ -40,8 +40,6 @@
     <table>
         <thead>
             <tr>
-                <th>Office code</th>
-                <th>Office name</th>
                 <th>Subject code</th>
                 <th>Subject name</th>
                 <th>Status</th>
@@ -51,15 +49,13 @@
         <tbody>
             @forelse ($subjects as $subject)
                 <tr>
-                    <td>{{ $subject->office->code }}</td>
-                    <td>{{ $subject->office->name }}</td>
                     <td>{{ $subject->code }}</td>
                     <td>{{ $subject->name }}</td>
                     <td>{{ $subject->is_active ? 'Active' : 'Inactive' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5">No subjects found.</td>
+                    <td colspan="3">No subjects found.</td>
                 </tr>
             @endforelse
         </tbody>

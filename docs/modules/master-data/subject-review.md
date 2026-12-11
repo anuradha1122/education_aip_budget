@@ -1,41 +1,56 @@
-# Subjects — development review
+# Subjects - development review
 
-## Implemented
+## Shared subject design
 
-The Subjects module supports listing, creating, editing and deactivating
-subjects without deleting their records. A subject belongs to an office; its
-normalised code must be unique within that office. The same code may be used
-in a different office. Changes are recorded in subject audit history.
+Subjects are shared master data across offices. A subject code identifies
+one subject across the system and must be unique.
 
-The module provides an Excel import template, validation and reviewed import,
-Excel export and PDF export. Import checks for invalid rows and duplicate
-codes, and protects against an office-code change redirecting a reviewed import.
+Existing subjects can retain historical office values. Those values do
+not determine whether an officer in another office can use the subject.
 
-The organisational-data gate permits system administrators and eligible
-province-wide provincial administrators to manage subjects. Zonal
-administrators are not granted Subject management. Routes are protected on
-the server.
+Officers can be assigned to subjects across offices. When linking an
+officer and subject to an activity-office assignment, the officer must
+belong to that activity's selected office and have an active assignment
+to the subject.
 
-## Evidence reported by the developer
+## Available functions
 
-- The full application suite passed 616 tests and 4,309 assertions before
-  this documentation-only review. It included Subject and provincial
-  master-data access tests.
-- The developer reported successful browser checks for creating, editing and
-  deactivating a test subject; same-office duplicate rejection; reusing a code
-  in another office; audit history; Excel and PDF downloads; and the requested
-  provincial and zonal role boundaries.
+The module provides:
+
+- Subject listing, creation, editing and deactivation.
+- Subject audit history.
+- Excel template, validation and reviewed import.
+- Excel and PDF subject exports.
+
+Subject management routes remain protected by the applicable
+master-data permission. Sharing subjects does not grant new user
+permissions by itself.
+
+## Verification recorded
+
+After the shared-subject changes, the developer reported:
+
+- The application PHPUnit suite passed 685 tests and 5,695 assertions.
+- The dedicated MySQL global-subject migration test passed 11 assertions.
+- The new subject, assignment and AIP import tests passed.
+- The frontend production build completed successfully.
+
+The MySQL test checks the database selected by its test configuration.
+If its migration had already run, the test cannot establish what happened
+during that earlier run. A passing test does not replace an application
+database backup or production acceptance testing.
 
 ## Remaining acceptance
 
-- Confirm official subject names, codes and their office assignments with the
-  department.
-- Verify imports and exports with representative approved data; automated
-  import tests exist, but production workbook acceptance is not recorded here.
-- Review the effect of subject deactivation or office changes on officer-subject
-  assignments, historical records and dependent AIP and estimate workflows.
-  Complete integration tests as those workflows are developed.
-- Complete production-environment and user acceptance checks.
+- Apply the migration to an application database only after backup and
+  the agreed deployment checks.
+- Test shared-subject creation, assignment, import and exports in the
+  browser after migration.
+- Confirm official subject names and codes with the department.
+- Verify imported and exported files with representative approved data.
+- Complete the requested subject and province-wide summary reports and
+  their acceptance checks.
 
-Older Subject documentation may describe earlier stages or gate names; consult
-current routes and tests when assessing implementation status.
+The existing activity ledger provides activity-level information.
+Subject and province-wide consolidated reporting must be verified
+separately when completed.

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Office;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,20 +21,16 @@ class SubjectManagementTest extends TestCase
     public function test_a_regular_user_cannot_manage_subjects(): void
     {
         $user = User::factory()->create();
-        $office = $this->office();
 
         $this->actingAs($user)
             ->get('/subjects')
             ->assertForbidden();
 
-        $this->actingAs($user)
-            ->post('/subjects', [
-                'office_id' => $office->id,
-                'code' => 'SUB-01',
-                'name' => 'Test subject',
-                'is_active' => true,
-            ])
-            ->assertForbidden();
+        $this->post('/subjects', [
+            'code' => 'SUB-01',
+            'name' => 'Test subject',
+            'is_active' => true,
+        ])->assertForbidden();
 
         $this->assertDatabaseCount('subjects', 0);
         $this->assertDatabaseCount('subject_audit_events', 0);
@@ -49,18 +44,16 @@ class SubjectManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('subjects/index')
                 ->has('subjects')
-                ->has('offices')
+                ->missing('offices')
             );
     }
 
     public function test_an_administrator_can_create_a_subject_with_an_audit_event(): void
     {
         $admin = $this->administrator();
-        $office = $this->office();
 
         $this->actingAs($admin)
             ->post('/subjects', [
-                'office_id' => $office->id,
                 'code' => ' sub-01 ',
                 'name' => 'Test subject',
                 'is_active' => true,
@@ -69,9 +62,10 @@ class SubjectManagementTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $subject = Subject::query()
-            ->where('office_id', $office->id)
             ->where('code', 'SUB-01')
             ->firstOrFail();
+
+        $this->assertNull($subject->office_id);
 
         $this->assertDatabaseHas('subject_audit_events', [
             'subject_id' => $subject->id,
@@ -83,10 +77,8 @@ class SubjectManagementTest extends TestCase
     public function test_an_administrator_can_deactivate_a_subject(): void
     {
         $admin = $this->administrator();
-        $office = $this->office();
 
         $subject = Subject::create([
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'Test subject',
             'is_active' => true,
@@ -94,7 +86,6 @@ class SubjectManagementTest extends TestCase
 
         $this->actingAs($admin)
             ->put("/subjects/{$subject->id}", [
-                'office_id' => $office->id,
                 'code' => 'SUB-01',
                 'name' => 'Test subject',
                 'is_active' => false,
@@ -123,15 +114,5 @@ class SubjectManagementTest extends TestCase
         ])->save();
 
         return $user;
-    }
-
-    private function office(): Office
-    {
-        return Office::create([
-            'code' => 'OFF-01',
-            'name' => 'Test office',
-            'type' => 'zonal',
-            'is_active' => true,
-        ]);
     }
 }

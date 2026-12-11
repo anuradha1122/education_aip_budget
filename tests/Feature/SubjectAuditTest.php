@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Office;
 use App\Models\User;
 use App\Services\SubjectService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,11 +14,9 @@ class SubjectAuditTest extends TestCase
 
     public function test_creation_is_recorded_with_the_actor(): void
     {
-        $office = $this->office();
         $actor = User::factory()->create();
 
         $subject = app(SubjectService::class)->create([
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'Test subject',
             'is_active' => true,
@@ -36,7 +33,7 @@ class SubjectAuditTest extends TestCase
 
         $values = json_decode($event->new_values, true);
 
-        $this->assertEquals($office->id, $values['office_id']);
+        $this->assertNull($values['office_id']);
         $this->assertSame('SUB-01', $values['code']);
         $this->assertSame('Test subject', $values['name']);
         $this->assertTrue($values['is_active']);
@@ -44,19 +41,16 @@ class SubjectAuditTest extends TestCase
 
     public function test_update_records_previous_and_new_values(): void
     {
-        $office = $this->office();
         $actor = User::factory()->create();
         $service = app(SubjectService::class);
 
         $subject = $service->create([
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'Original name',
             'is_active' => true,
         ], $actor);
 
         $service->update($subject, [
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'Updated name',
             'is_active' => false,
@@ -81,12 +75,10 @@ class SubjectAuditTest extends TestCase
 
     public function test_an_unchanged_subject_does_not_create_an_update_event(): void
     {
-        $office = $this->office();
         $actor = User::factory()->create();
         $service = app(SubjectService::class);
 
         $data = [
-            'office_id' => $office->id,
             'code' => 'SUB-01',
             'name' => 'Test subject',
             'is_active' => true,
@@ -96,15 +88,5 @@ class SubjectAuditTest extends TestCase
         $service->update($subject, $data, $actor);
 
         $this->assertDatabaseCount('subject_audit_events', 1);
-    }
-
-    private function office(): Office
-    {
-        return Office::create([
-            'code' => 'OFF-01',
-            'name' => 'Test office',
-            'type' => 'zonal',
-            'is_active' => true,
-        ]);
     }
 }

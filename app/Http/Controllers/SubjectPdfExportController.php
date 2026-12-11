@@ -11,8 +11,6 @@ class SubjectPdfExportController extends Controller
     public function download(): Response
     {
         $subjects = Subject::query()
-            ->with('office:id,code,name')
-            ->orderBy('office_id')
             ->orderBy('code')
             ->get();
 

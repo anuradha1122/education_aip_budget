@@ -5,7 +5,6 @@ import { type FormEvent, useState } from 'react';
 
 type ImportRow = {
     row: number;
-    office_code: string;
     code: string;
     name: string;
     status: string;
@@ -45,6 +44,7 @@ export default function SubjectImport({ result }: Props) {
 
         setReviewedFile(null);
         importForm.clearErrors();
+
         const fileToReview = data.file;
 
         post('/subjects/import/validate', {
@@ -54,8 +54,12 @@ export default function SubjectImport({ result }: Props) {
     }
 
     function importSubjects() {
-        if (!reviewedFile || reviewedFile !== data.file) return;
+        if (!reviewedFile || reviewedFile !== data.file) {
+            return;
+        }
+
         importForm.transform(() => ({ file: reviewedFile }));
+
         importForm.post('/subjects/import', {
             forceFormData: true,
             onError: () => setReviewedFile(null),
@@ -114,8 +118,8 @@ export default function SubjectImport({ result }: Props) {
                     </p>
 
                     <p className="text-sm text-muted-foreground">
-                        Enter an existing office code. For status, enter Active
-                        or Inactive.
+                        Subjects are shared by all offices. Enter a unique
+                        subject code and use Active or Inactive for status.
                     </p>
 
                     {errors.file && (
@@ -151,29 +155,39 @@ export default function SubjectImport({ result }: Props) {
                         </p>
 
                         {importForm.errors.file && (
-                            <p className="mt-3 text-sm text-red-600">{importForm.errors.file}</p>
+                            <p className="mt-3 text-sm text-red-600">
+                                {importForm.errors.file}
+                            </p>
                         )}
 
-                        {result.invalid === 0 && reviewedFile !== null && reviewedFile === data.file && (
-                            <div className="mt-4">
-                                <p className="mb-2 text-sm">Review the rows below before importing.</p>
-                                <button
-                                    type="button"
-                                    onClick={importSubjects}
-                                    disabled={processing || importForm.processing}
-                                    className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
-                                >
-                                    {importForm.processing ? 'Importing...' : 'Import subjects'}
-                                </button>
-                            </div>
-                        )}
+                        {result.invalid === 0 &&
+                            reviewedFile !== null &&
+                            reviewedFile === data.file && (
+                                <div className="mt-4">
+                                    <p className="mb-2 text-sm">
+                                        Review the rows below before importing.
+                                    </p>
+
+                                    <button
+                                        type="button"
+                                        onClick={importSubjects}
+                                        disabled={
+                                            processing || importForm.processing
+                                        }
+                                        className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+                                    >
+                                        {importForm.processing
+                                            ? 'Importing...'
+                                            : 'Import subjects'}
+                                    </button>
+                                </div>
+                            )}
 
                         <div className="mt-4 overflow-x-auto">
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b">
                                         <th className="p-2">Row</th>
-                                        <th className="p-2">Office code</th>
                                         <th className="p-2">Subject code</th>
                                         <th className="p-2">Subject name</th>
                                         <th className="p-2">Status</th>
@@ -185,9 +199,6 @@ export default function SubjectImport({ result }: Props) {
                                     {result.rows.map((row) => (
                                         <tr key={row.row} className="border-b">
                                             <td className="p-2">{row.row}</td>
-                                            <td className="p-2">
-                                                {row.office_code}
-                                            </td>
                                             <td className="p-2">{row.code}</td>
                                             <td className="p-2">{row.name}</td>
                                             <td className="p-2">{row.status}</td>

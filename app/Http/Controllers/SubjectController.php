@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Office;
 use App\Models\Subject;
 use App\Services\SubjectService;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +26,7 @@ class SubjectController extends Controller
         SubjectService $service
     ): RedirectResponse {
         $service->create(
-            $request->only(['office_id', 'code', 'name', 'is_active']),
+            $request->only(['code', 'name', 'is_active']),
             $request->user()
         );
 
@@ -41,7 +40,7 @@ class SubjectController extends Controller
     ): RedirectResponse {
         $service->update(
             $subject,
-            $request->only(['office_id', 'code', 'name', 'is_active']),
+            $request->only(['code', 'name', 'is_active']),
             $request->user()
         );
 
@@ -51,15 +50,11 @@ class SubjectController extends Controller
     private function renderPage(?Subject $editingSubject = null): Response
     {
         $subjects = Subject::query()
-            ->with('office:id,code,name')
             ->orderBy('code')
             ->get();
 
         return Inertia::render('subjects/index', [
             'subjects' => $subjects,
-            'offices' => Office::query()
-                ->orderBy('name')
-                ->get(['id', 'code', 'name', 'is_active']),
             'editingSubject' => $editingSubject,
         ]);
     }

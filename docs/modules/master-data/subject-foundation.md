@@ -1,30 +1,44 @@
 # Subject master data foundation
 
-A subject belongs to an office and has a code, name and active status.
-The database prevents deletion of an office while subjects refer to it.
+## Purpose
 
-## Code rule
+Subjects are shared master data. A subject has a code, name and active
+status and can be used by officers in different offices.
 
-A subject code is currently unique within an office. The same code can
-be used by different offices. This rule is an implementation assumption
-and needs confirmation from the department.
+A subject is created once and can be assigned to more than one officer.
+Each officer remains associated with their own office.
 
-## Tests
+## Subject code
 
-    php artisan test --filter=SubjectDatabaseTest
-    php artisan test
-    php artisan test --filter=SubjectServiceTest
-    php artisan test --filter=SubjectAuditTest
-    php artisan test --filter=SubjectManagementTest
-    php artisan test --filter=SubjectAuditHistoryTest
+The subject service trims codes and names and converts codes to uppercase.
+A subject code must be unique across the system.
 
-## Validation service
+The database also has a global unique index on the subject code after the
+global-subject migration is applied.
 
-The subject service requires an existing office, a code, a name and an
-active status. It trims the code and name and converts the code to
-uppercase. It checks that a code is unique within the selected office.
+## Historical office values
 
-The service supports updating and deactivating a subject.
+Existing subject records may retain an `office_id` as historical data.
+New shared subjects do not require an office.
+
+A historical office value does not restrict which office can use the
+subject. Existing subject IDs, assignments and audit records are not
+intentionally merged, deleted or renumbered by the migration.
+
+Because historical office references remain, existing database foreign-key
+rules for those references continue to apply.
+
+## Validation and assignments
+
+The subject service supports creating, updating and deactivating subjects.
+
+An officer can be assigned multiple subjects. The same subject can also
+be assigned to officers in different offices. Duplicate active
+assignments for the same officer and subject are rejected.
+
+For an activity-office assignment, the selected officer must belong to
+the selected office and have an active assignment to the subject. The
+subject's historical office does not determine eligibility.
 
 ## Audit recording
 
@@ -35,31 +49,51 @@ previous and new values, and timestamps.
 The subject change and audit event are saved in one database transaction.
 An unchanged subject does not create an update event.
 
+Historical audit values remain historical. A new shared subject's
+recorded office value may be null.
+
 ## Subject management
 
-Administrators can view, create, edit and deactivate subjects at
-/subjects. The routes require authentication and the
-manage-master-data permission.
-
-The selected office must exist. Inactive offices are currently shown
-and can be selected; the department's rule for inactive offices has
-not yet been established.
+Authorized administrators can view, create, edit and deactivate subjects
+at `/subjects`. Routes require authentication and the applicable
+master-data management permission.
 
 Creation and updates through the page are recorded with the signed-in
-administrator in the subject audit table.
+administrator in the subject audit table. The subject audit page shows
+the action, actor, time and recorded previous and new values.
 
-## Audit history page
+## Migration and verification
 
-Administrators can open subject audit history from the subject management
-page. The page shows the action, user, recorded time, and previous and new
-values. The recorded office is shown by its ID.
+Migration:
 
-The subject heading shows its current code and name. Previous and new
-values show the details recorded for each event.
+    2026_12_11_182636_make_subject_codes_global
 
-Access requires authentication and the manage-master-data permission.
+The migration checks for blank and duplicate normalized codes before
+changing the schema. It does not merge duplicates. Resolve any reported
+conflicts deliberately before retrying.
 
-## Remaining work
+MySQL schema changes may not roll back automatically if a later step
+fails. Before applying the migration to an application database, create
+and verify a database backup. Review the migration and application state
+before proceeding.
 
-- Define responsible officers and designations.
-- Implement office-level access restrictions.
+The migration's `down` method requires restoration from a verified backup
+rather than automatically reversing the change.
+
+Run the dedicated MySQL migration check only against the configured test
+database:
+
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --configuration phpunit.mysql.xml --filter GlobalSubjectMigrationTest
+
+The test verifies the selected database name, compares subject and
+assignment records around its migration call, and checks the nullable
+column and unique index. If the migration has already run, it cannot
+prove changes made during that earlier run.
+
+Run the relevant application tests:
+
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter SubjectDatabaseTest
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter SubjectServiceTest
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter SubjectAuditTest
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter SubjectManagementTest
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter GlobalSubjectTest

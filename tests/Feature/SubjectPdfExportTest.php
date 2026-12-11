@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Office;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +28,13 @@ class SubjectPdfExportTest extends TestCase
 
     public function test_an_administrator_can_download_the_subject_pdf(): void
     {
+        Subject::create([
+            'office_id' => null,
+            'code' => 'SUB-01',
+            'name' => 'Shared subject',
+            'is_active' => true,
+        ]);
+
         $response = $this->actingAs($this->administrator())
             ->get('/subjects/export/pdf');
 
@@ -41,26 +47,23 @@ class SubjectPdfExportTest extends TestCase
         );
     }
 
-    public function test_the_pdf_view_displays_subject_details(): void
+    public function test_the_pdf_view_displays_shared_subject_details(): void
     {
-        $office = new Office;
-        $office->code = 'OFF-01';
-        $office->name = 'Test office';
-
         $subject = new Subject;
         $subject->code = 'SUB-01';
         $subject->name = 'Test subject';
         $subject->is_active = false;
-        $subject->setRelation('office', $office);
 
         $this->view('pdf.subjects', [
             'subjects' => collect([$subject]),
         ])
-            ->assertSee('OFF-01')
-            ->assertSee('Test office')
+            ->assertSee('Subject code')
+            ->assertSee('Subject name')
             ->assertSee('SUB-01')
             ->assertSee('Test subject')
-            ->assertSee('Inactive');
+            ->assertSee('Inactive')
+            ->assertDontSee('Office code')
+            ->assertDontSee('Office name');
     }
 
     public function test_the_pdf_view_handles_an_empty_list(): void

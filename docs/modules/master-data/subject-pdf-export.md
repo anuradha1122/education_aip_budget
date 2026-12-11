@@ -1,15 +1,17 @@
 # Subject PDF export
 
-Administrators can download the subject list as a PDF from the Subjects
-page. The report includes office code and name, subject code and name,
-and status.
+Authorized administrators can download the shared subject list as a PDF
+from the Subjects page.
 
-Only users with master data management permission can download the PDF.
+The report contains the subject code, subject name and status. It does
+not contain office columns because subjects are shared across offices.
+
+Only users with the applicable master-data management permission can
+download the PDF.
 
 ## Testing
 
-    php artisan test --filter=SubjectPdfExportTest
-    npx tsc --noEmit
-    npm run build
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter SubjectPdfExportTest
 
-Download the PDF and compare its contents with the subject list.
+After the application database migration, download the PDF in the
+browser and compare its contents with the subject list.

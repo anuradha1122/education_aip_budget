@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Office;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +28,7 @@ class SubjectExportTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_an_administrator_can_download_subject_data_as_excel(): void
+    public function test_an_administrator_can_download_shared_subject_data_as_excel(): void
     {
         $admin = User::factory()->create();
 
@@ -37,15 +36,8 @@ class SubjectExportTest extends TestCase
             'is_admin' => true,
         ])->save();
 
-        $office = Office::create([
-            'code' => 'OFF-01',
-            'name' => 'Test office',
-            'type' => 'zonal',
-            'is_active' => true,
-        ]);
-
         Subject::create([
-            'office_id' => $office->id,
+            'office_id' => null,
             'code' => 'SUB-01',
             'name' => '=Test subject',
             'is_active' => false,
@@ -68,17 +60,42 @@ class SubjectExportTest extends TestCase
             try {
                 $sheet = $spreadsheet->getActiveSheet();
 
-                $this->assertSame('Office code', $sheet->getCell('A1')->getValue());
-                $this->assertSame('Subject name', $sheet->getCell('D1')->getValue());
-                $this->assertSame('OFF-01', $sheet->getCell('A2')->getValue());
-                $this->assertSame('Test office', $sheet->getCell('B2')->getValue());
-                $this->assertSame('SUB-01', $sheet->getCell('C2')->getValue());
-                $this->assertSame('=Test subject', $sheet->getCell('D2')->getValue());
+                $this->assertSame(
+                    'Subject code',
+                    $sheet->getCell('A1')->getValue()
+                );
+
+                $this->assertSame(
+                    'Subject name',
+                    $sheet->getCell('B1')->getValue()
+                );
+
+                $this->assertSame(
+                    'Status',
+                    $sheet->getCell('C1')->getValue()
+                );
+
+                $this->assertNull($sheet->getCell('D1')->getValue());
+
+                $this->assertSame(
+                    'SUB-01',
+                    $sheet->getCell('A2')->getValue()
+                );
+
+                $this->assertSame(
+                    '=Test subject',
+                    $sheet->getCell('B2')->getValue()
+                );
+
                 $this->assertSame(
                     DataType::TYPE_STRING,
-                    $sheet->getCell('D2')->getDataType()
+                    $sheet->getCell('B2')->getDataType()
                 );
-                $this->assertSame('Inactive', $sheet->getCell('E2')->getValue());
+
+                $this->assertSame(
+                    'Inactive',
+                    $sheet->getCell('C2')->getValue()
+                );
             } finally {
                 $spreadsheet->disconnectWorksheets();
             }

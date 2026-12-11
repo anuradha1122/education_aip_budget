@@ -17,10 +17,9 @@ class SubjectImportTemplateController extends Controller
                 $sheet = $spreadsheet->getActiveSheet();
                 $sheet->setTitle('Subjects');
 
-                $sheet->setCellValue('A1', 'Office code');
-                $sheet->setCellValue('B1', 'Subject code');
-                $sheet->setCellValue('C1', 'Subject name');
-                $sheet->setCellValue('D1', 'Status');
+                $sheet->setCellValue('A1', 'Subject code');
+                $sheet->setCellValue('B1', 'Subject name');
+                $sheet->setCellValue('C1', 'Status');
 
                 $writer = new Xlsx($spreadsheet);
                 $writer->save('php://output');

@@ -1,18 +1,24 @@
 # Subject Excel export
 
-Administrators can download the subject list as an Excel workbook from
-the Subjects page.
+Authorized administrators can download the shared subject list as an
+Excel workbook from the Subjects page.
 
-The workbook includes office and subject details and their status.
-Only users with master data management permission can download it.
+The workbook contains:
+
+- Subject code
+- Subject name
+- Status
+
+It does not contain office columns because subjects are shared across
+offices. Subject codes and names are written as text; a name beginning
+with `=` is not exported as an Excel formula.
+
+Only users with the applicable master-data management permission can
+download the workbook.
 
 ## Testing
 
-Run:
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter SubjectExportTest
 
-    php artisan test --filter=SubjectExportTest
-    npx tsc --noEmit
-    npm run build
-
-Also download the workbook from the Subjects page and compare its contents
-with the records shown in the application.
+After the application database migration, download the workbook in the
+browser and compare its contents with the subject list.

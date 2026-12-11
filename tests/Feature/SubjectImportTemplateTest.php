@@ -51,11 +51,22 @@ class SubjectImportTemplateTest extends TestCase
             try {
                 $sheet = $spreadsheet->getActiveSheet();
 
-                $this->assertSame('Office code', $sheet->getCell('A1')->getValue());
-                $this->assertSame('Subject code', $sheet->getCell('B1')->getValue());
-                $this->assertSame('Subject name', $sheet->getCell('C1')->getValue());
-                $this->assertSame('Status', $sheet->getCell('D1')->getValue());
+                $this->assertSame(
+                    'Subject code',
+                    $sheet->getCell('A1')->getValue()
+                );
 
+                $this->assertSame(
+                    'Subject name',
+                    $sheet->getCell('B1')->getValue()
+                );
+
+                $this->assertSame(
+                    'Status',
+                    $sheet->getCell('C1')->getValue()
+                );
+
+                $this->assertNull($sheet->getCell('D1')->getValue());
                 $this->assertNull($sheet->getCell('A2')->getValue());
                 $this->assertNull($sheet->getCell('B2')->getValue());
                 $this->assertNull($sheet->getCell('C2')->getValue());
