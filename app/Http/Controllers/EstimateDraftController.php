@@ -214,6 +214,14 @@ class EstimateDraftController extends Controller
             ]);
 
         $assignments->each(function ($assignment) {
+            try {
+                $assignment->funding = app(
+                    \App\Services\EstimateActivityFundingService::class
+                )->forAssignment((int) $assignment->id);
+            } catch (\Illuminate\Validation\ValidationException $exception) {
+                $assignment->funding = null;
+            }
+
             $balance = $this->balanceForPage((int) $assignment->id);
 
             // Preserve the existing property used by the current page.
@@ -267,19 +275,15 @@ class EstimateDraftController extends Controller
         EstimateDraftService $drafts,
         EstimateService $legacy
     ) {
-        // Preserve the existing administrator-only prototype API.
+        // The older prototype does not save the AIP fund and vote.
+        // Use the current draft form for new estimates.
         if (! $request->has('form')) {
             abort_unless((bool) $request->user()->is_admin, 403);
 
-            try {
-                $result = $legacy->create($request->all());
-            } catch (\OverflowException $exception) {
-                throw ValidationException::withMessages([
-                    'items' => 'The total is too large to calculate.',
-                ]);
-            }
-
-            return redirect()->route('estimates.show', $result['id']);
+            throw ValidationException::withMessages([
+                'form' =>
+                    'Use the current estimate form to create an estimate with the activity fund and vote.',
+            ]);
         }
 
         $request->validate([
@@ -316,6 +320,9 @@ class EstimateDraftController extends Controller
                 ),
                 403
             );
+
+            $form = app(\App\Services\EstimateActivityFundingService::class)
+                ->applyToForm($assignmentId, $form);
 
             // The legacy service creates a temporary zero-value item.
             $created = $legacy->create([
@@ -605,6 +612,12 @@ class EstimateDraftController extends Controller
                     'form' => 'The financial year is closed.',
                 ]);
             }
+
+            $form = app(\App\Services\EstimateActivityFundingService::class)
+                ->applyToForm(
+                    (int) $estimate->aip_activity_office_id,
+                    $form
+                );
 
             app(ActivityBalanceService::class)->ensureWithinAvailable(
                 (int) $estimate->aip_activity_office_id,

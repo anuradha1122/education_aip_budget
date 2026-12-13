@@ -110,6 +110,34 @@ class ConcurrentEstimateApprovalTest extends TestCase
             'updated_at' => $now,
         ]);
 
+        // Unique master-data codes keep repeated runs independent.
+        $fundCode = 'F'.$suffix;
+        $voteCode = 'V'.$suffix;
+
+        $fundId = $connection->table('funds')->insertGetId([
+            'code' => $fundCode,
+            'name' => 'Concurrency test fund',
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $voteId = $connection->table('votes')->insertGetId([
+            'code' => $voteCode,
+            'description' => 'Concurrency test vote',
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $connection->table('aip_activity_funding_entries')->insert([
+            'aip_activity_id' => $activityId,
+            'fund_id' => $fundId,
+            'vote_id' => $voteId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
         $estimateIds = [];
 
         foreach (['First', 'Second'] as $title) {
@@ -118,6 +146,9 @@ class ConcurrentEstimateApprovalTest extends TestCase
                 'aip_activity_office_id' => $assignmentId,
                 'draft_status' => 'submitted',
                 'form_data' => json_encode([
+                    'fund' => $fundCode,
+                    'vote' => $voteCode,
+
                     // Each estimate is Rs. 60,000.
                     'total_in_cents' => '6000000',
                 ], JSON_THROW_ON_ERROR),
@@ -252,6 +283,20 @@ class ConcurrentEstimateApprovalTest extends TestCase
                     $this->assertContains(
                         'decision',
                         $result['fields'] ?? []
+                    );
+
+                    $messages = $result['messages'] ?? [];
+
+                    $this->assertIsArray($messages);
+
+                    $decisionMessages = $messages['decision'] ?? [];
+
+                    $this->assertIsArray($decisionMessages);
+
+                    $this->assertStringContainsString(
+                        'balance',
+                        strtolower(implode(' ', $decisionMessages)),
+                        'The rejected approval should fail because of the available balance.'
                     );
                 }
             }

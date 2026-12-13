@@ -103,9 +103,10 @@ try {
 
         $result = ['outcome' => 'approved'];
     } catch (ValidationException $exception) {
-        $result = [
+                $result = [
             'outcome' => 'rejected',
             'fields' => array_keys($exception->errors()),
+            'messages' => $exception->errors(),
         ];
     }
 
