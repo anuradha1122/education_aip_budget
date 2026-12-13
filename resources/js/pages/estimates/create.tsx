@@ -29,6 +29,10 @@ type Assignment = {
     office_id: number;
     available_cents: string | null;
     balance: ActivityBalance;
+    funding: {
+        fund_label: string;
+        vote_label: string;
+    } | null;
 };
 
 type OfficeTemplate = {
@@ -167,6 +171,8 @@ export default function CreateEstimate({
 
         setForm((current) => ({
             ...current,
+            fund: selected?.funding?.fund_label ?? '',
+            vote: selected?.funding?.vote_label ?? '',
             sections: template?.sections ?? base.sections,
             circular_paragraph:
                 template?.circular_paragraph ?? base.circular_paragraph,
@@ -349,11 +355,8 @@ export default function CreateEstimate({
 
                         <input
                             className={input}
-                            list="estimate-funds"
                             value={form.fund}
-                            onChange={(event) =>
-                                header('fund', event.target.value)
-                            }
+                            readOnly
                         />
 
                         <datalist id="estimate-funds">
@@ -371,11 +374,8 @@ export default function CreateEstimate({
 
                         <input
                             className={input}
-                            list="estimate-votes"
                             value={form.vote}
-                            onChange={(event) =>
-                                header('vote', event.target.value)
-                            }
+                            readOnly
                         />
 
                         <datalist id="estimate-votes">
@@ -388,6 +388,13 @@ export default function CreateEstimate({
                         </datalist>
                     </label>
 
+                    {!editEstimate && selectedAssignment && !selectedAssignment.funding && (
+                        <p role="alert" className="text-sm text-red-600 md:col-span-2">
+                            This activity does not have a valid AIP fund and
+                            vote. Add its funding details before saving an
+                            estimate.
+                        </p>
+                    )}
                     {field('ස්ථානය / Location', 'location')}
                     {field('දිනය / Programme date(s)', 'event_dates')}
                 </div>

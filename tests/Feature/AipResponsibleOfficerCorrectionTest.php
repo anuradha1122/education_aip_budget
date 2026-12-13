@@ -121,9 +121,35 @@ class AipResponsibleOfficerCorrectionTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $fund = DB::table('funds')->insertGetId([
+            'code' => 'PF',
+            'name' => 'Provincial Fund',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $vote = DB::table('votes')->insertGetId([
+            'code' => '001',
+            'description' => 'Education',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('aip_activity_funding_entries')->insert([
+            'aip_activity_id' => $activity,
+            'fund_id' => $fund,
+            'vote_id' => $vote,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         // This test focuses on officer correction, so the existing
         // estimates use a valid zero-value total.
         $savedForm = json_encode([
+            'fund' => 'PF — Provincial Fund',
+            'vote' => '001 — Education',
             'total_in_cents' => '0',
         ], JSON_THROW_ON_ERROR);
 

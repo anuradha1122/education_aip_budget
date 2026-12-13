@@ -250,6 +250,30 @@ class OfficeEstimateTemplateTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $fund = DB::table('funds')->insertGetId([
+            'code' => 'PF',
+            'name' => 'Provincial Fund',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $vote = DB::table('votes')->insertGetId([
+            'code' => '001',
+            'description' => 'Education',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('aip_activity_funding_entries')->insert([
+            'aip_activity_id' => $activity,
+            'fund_id' => $fund,
+            'vote_id' => $vote,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $officerOne = DB::table('user_officer_links')
             ->where('user_id', $directorOne->id)
             ->value('officer_id');

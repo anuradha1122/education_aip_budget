@@ -326,6 +326,41 @@ class EstimateApprovalController extends Controller
                 ]);
             }
 
+            if (in_array($action, ['submitted', 'approved'], true)) {
+                $savedForm = json_decode(
+                    $estimate->form_data,
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR
+                );
+
+                if (
+                    ! is_array($savedForm)
+                    || ! is_string($savedForm['fund'] ?? null)
+                    || trim($savedForm['fund']) === ''
+                    || ! is_string($savedForm['vote'] ?? null)
+                    || trim($savedForm['vote']) === ''
+                ) {
+                    throw ValidationException::withMessages([
+                        'decision' =>
+                            'The estimate fund or vote is missing. Return to the draft and review the AIP funding.',
+                    ]);
+                }
+
+                try {
+                    app(\App\Services\EstimateActivityFundingService::class)
+                        ->applyToForm(
+                            (int) $estimate->aip_activity_office_id,
+                            $savedForm
+                        );
+                } catch (ValidationException $exception) {
+                    throw ValidationException::withMessages([
+                        'decision' =>
+                            'The estimate fund or vote no longer matches the AIP activity. Review the AIP funding and estimate before continuing.',
+                    ]);
+                }
+            }
+
             if ($action === 'approved') {
                 $form = json_decode(
                     $estimate->form_data,

@@ -2,97 +2,86 @@
 
 ## Purpose
 
-An estimate requests expenses for holding a programme, such as a workshop.
-The estimate format is based on the applicable circular guidelines.
+An estimate requests expenses for a programme, such as a workshop. The
+format and applicable rules must follow the approved circulars.
 
 ## Agreed requirements
 
-### Common format and funds
+### Format and rules
 
-- All funds use the common estimate format.
-- Applicable rates or limits and the closing paragraph can differ by fund.
-- Signature persons can differ.
-- Administrators must be able to update the common format and applicable
-  rules when a new circular is issued.
-- The exact rules and rates must be configured from the applicable circulars;
-  rates in example estimates are not automatically treated as current.
+- Funds use the common estimate format.
+- Applicable rates, limits, wording and signature persons may differ.
+- Administrators must be able to maintain applicable settings when a new
+  circular is issued.
+- Example rates and wording must not be treated as official without
+  verification against the applicable circular.
 
 ### Individual estimates
 
-- Users can add, edit and remove items for an individual estimate.
-- Removing an item from one estimate must not remove it from the common
-  format or from future estimates.
-- The estimate total must be recalculated after item changes.
-- A saved estimate should retain the format, rates, circular wording and
-  other details applied to it, even if the common settings change later.
+- Users can add, edit and remove rows in an individual draft.
+- Changes to one estimate do not change the shared office template.
+- The server recalculates amounts and totals when saving.
+- A saved draft retains its saved form and wording when a template changes.
 
-### Circular wording
+### AIP fund and vote
 
-- The estimate includes a circular rule paragraph above the signature area.
-- The paragraph may refer to more than one circular.
-- An administrator maintains the common default circular reference and
-  rule paragraph.
-- A user can edit the wording for an individual estimate.
-- The exact approved wording will be supplied later. Example wording must
-  not be represented as an official circular.
+- An estimate is associated with an AIP activity-office assignment.
+- Its fund and vote come from that activity's AIP funding entry.
+- The form displays those values as read-only.
+- The server checks them on draft save and update, submission and approval.
+- Missing or mismatched funding must be reviewed before the relevant
+  operation can continue.
+
+See [Estimate fund and vote from AIP](../estimates/aip-fund-and-vote.md).
 
 ### Languages
 
-- Sinhala is the default estimate language.
-- Users should be able to translate an estimate from Sinhala into English
-  or Tamil, then review and correct the translation.
-- The original text and the corrected translation should be retained.
-- Translation must preserve figures, dates, circular numbers, fund names
-  and calculations.
-- Sinhala, Tamil and English must display correctly in the estimate and
-  its generated PDF.
+- Estimate content can include Sinhala, Tamil and English.
+- Users must visually check multilingual output in their intended browser
+  and printed document.
+- Automatic translation, correction and retention of translated versions
+  remain requirements; they are not implemented by the draft form.
 
 ## Implemented
 
-- The `estimate_circular_settings` database table stores a circular number
-  and rule paragraph.
-- An authenticated user with the `manage-master-data` permission can view
-  and update the current common settings.
-- The settings page currently stores one current default using record ID 1.
-- Database tests cover saving, updating and preserving multilingual text
-  with line breaks.
-- Access and management tests cover guests, regular users, administrator
-  access and circular-number length validation.
-- The settings page has been checked in the browser for saving and
-  retaining entered text after refresh.
+- Circular settings store a current default circular number and rule
+  paragraph. Authorized users can maintain the settings.
+- Office estimate templates provide sections, example rates, wording and
+  signature-area text for new drafts.
+- The current draft workflow saves a calculated form snapshot and draft
+  history, and supports the application's submission, return and approval
+  workflow.
+- Draft creation and update check the activity balance. Approval checks it
+  again. Approved estimates hold their amount until counted actuals are
+  recorded.
+- The browser print view uses the saved snapshot. The browser may be used
+  to print or save that view as PDF; the print view is not a server-generated
+  PDF or a digital signature.
+- The current estimate form obtains fund and vote from AIP funding.
+- Estimate references and reference-correction functions exist with their
+  own access checks and history.
 
-- `EstimateCalculationService` calculates line amounts and totals using
-  integer cents. The current line calculation supports whole units and
-  people; fractional quantities and other rules remain to be confirmed.
+## Remaining work and review
 
-- The `estimates` and `estimate_items` tables can store an estimate title,
-  its circular paragraph and separate expense rows. Programme and budget
-  links, calculations in the estimate workflow, and the estimate page
-  remain to be developed.
+- Confirm official fund-specific rates, limits, wording and signature
+  requirements with the department.
+- Confirm whether date-effective versioning of circular settings and
+  templates is required.
+- Implement and review automatic translation if it remains a requirement.
+- Complete operational acceptance checks for multilingual browser and
+  print-to-PDF output.
+- Define any required relationship between expense categories and estimate
+  rows.
+- Continue the requested budget-summary Excel reports and verify their
+  totals and source data.
 
-- `EstimateService` validates and saves a new estimate and its rows in a
-  database transaction. It calculates and returns the total in integer
-  cents; it does not yet store or display the total.
+## Verification
 
-- An initial estimate entry page allows users with the
-  `manage-master-data` permission to add and remove rows, edit the
-  circular paragraph, preview a total, and save and view an estimate.
-  The server validates the input and calculates the total again on save.
+Focused tests include:
 
-## Still to be developed
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter EstimateAipFundingWorkflowTest
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter EstimateDraftWorkflowTest
+    php -d memory_limit=512M vendor\phpunit\phpunit\phpunit --filter EstimateApprovalWorkflowTest
 
-- Estimate creation, editing, calculations and output.
-- Administration and versioning of the common estimate format.
-- Fund-specific rates or limits, closing paragraphs and signature persons.
-- A copy of the applied circular wording and other rules on each estimate.
-- Automatic translation, user correction and retention of translations.
-- Sinhala and Tamil rendering tests for generated estimate PDFs.
-- Circular settings audit history and version history.
-
-## Notes
-
-- The circular settings page currently stores only the current common
-  default. It does not yet keep historical versions.
-- No translation service is connected yet.
-- Expense categories are maintained separately. Their relationship to
-  estimate items and any official category codes still needs to be defined.
+Run the full application suite after changes and perform browser checks
+with appropriate test data.
