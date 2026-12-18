@@ -23,7 +23,7 @@ type SidebarSharedData = SharedData & {
 export function AppSidebar() {
     const { permissions } = usePage<SidebarSharedData>().props;
 
-    const mainNavItems: NavItem[] = [
+    const overviewItems: NavItem[] = [
         {
             title: 'Dashboard',
             url: '/dashboard',
@@ -31,16 +31,76 @@ export function AppSidebar() {
         },
     ];
 
-    if (permissions?.manage_user_accounts) {
-        mainNavItems.push({
-            title: 'Users',
-            url: '/user-management',
-            icon: Building2,
+    const planningItems: NavItem[] = [];
+    const estimateItems: NavItem[] = [];
+    const masterDataItems: NavItem[] = [];
+    const administrationItems: NavItem[] = [];
+
+    if (permissions?.view_aip_register) {
+        planningItems.push({
+            title: 'AIP activities',
+            url: '/aip-activities',
+            icon: LayoutGrid,
+        });
+    }
+
+    if (permissions?.view_programme_actuals) {
+        planningItems.push(
+            {
+                title: 'Budget summary',
+                url: '/subject-summary',
+                icon: Landmark,
+            },
+            {
+                title: 'Activity ledger',
+                url: '/activity-ledger',
+                icon: LayoutGrid,
+            },
+        );
+    }
+
+    if (permissions?.access_estimate_drafts) {
+        estimateItems.push({
+            title: 'Estimates',
+            url: '/estimates',
+            icon: LayoutGrid,
+        });
+    }
+
+    if (permissions?.manage_estimate_approvals) {
+        estimateItems.push({
+            title: 'Estimate approvals',
+            url: '/estimate-approvals',
+            icon: LayoutGrid,
+        });
+    }
+
+    if (permissions?.manage_estimate_templates) {
+        estimateItems.push({
+            title: 'Estimate templates',
+            url: '/estimate-templates',
+            icon: LayoutGrid,
+        });
+    }
+
+    if (permissions?.correct_estimate_references) {
+        estimateItems.push({
+            title: 'Estimate references',
+            url: '/estimate-references',
+            icon: LayoutGrid,
+        });
+    }
+
+    if (permissions?.view_programme_actuals) {
+        estimateItems.push({
+            title: 'Programme actuals',
+            url: '/programme-actuals',
+            icon: LayoutGrid,
         });
     }
 
     if (permissions?.manage_organisational_data) {
-        mainNavItems.push(
+        masterDataItems.push(
             {
                 title: 'Offices',
                 url: '/offices',
@@ -76,82 +136,27 @@ export function AppSidebar() {
                 url: '/programme-types',
                 icon: Building2,
             },
+            {
+                title: 'Officer–subject assignments',
+                url: '/officer-subject-assignments',
+                icon: Building2,
+            },
         );
+    }
+
+    if (permissions?.manage_user_accounts) {
+        administrationItems.push({
+            title: 'Users',
+            url: '/user-management',
+            icon: Building2,
+        });
     }
 
     if (permissions?.manage_financial_years) {
-        mainNavItems.push({
+        administrationItems.push({
             title: 'Financial years',
             url: '/financial-years',
             icon: Landmark,
-        });
-    }
-
-    if (permissions?.manage_estimate_approvals) {
-        mainNavItems.push({
-            title: 'Estimate approvals',
-            url: '/estimate-approvals',
-            icon: LayoutGrid,
-        });
-    }
-
-    if (permissions?.manage_estimate_templates) {
-        mainNavItems.push({
-            title: 'Estimate templates',
-            url: '/estimate-templates',
-            icon: LayoutGrid,
-        });
-    }
-
-    if (permissions?.correct_estimate_references) {
-        mainNavItems.push({
-            title: 'Estimate references',
-            url: '/estimate-references',
-            icon: LayoutGrid,
-        });
-    }
-
-    if (permissions?.view_aip_register) {
-        mainNavItems.push({
-            title: 'AIP activities',
-            url: '/aip-activities',
-            icon: LayoutGrid,
-        });
-    }
-
-    if (permissions?.access_estimate_drafts) {
-        mainNavItems.push({
-            title: 'Estimates',
-            url: '/estimates',
-            icon: LayoutGrid,
-        });
-    }
-
-    if (permissions?.view_programme_actuals) {
-        mainNavItems.push(
-            {
-                title: 'Programme actuals',
-                url: '/programme-actuals',
-                icon: LayoutGrid,
-            },
-            {
-                title: 'Activity ledger',
-                url: '/activity-ledger',
-                icon: LayoutGrid,
-            },
-            {
-                title: 'Budget summary',
-                url: '/subject-summary',
-                icon: LayoutGrid,
-            },
-        );
-    }
-
-    if (permissions?.manage_organisational_data) {
-        mainNavItems.push({
-            title: 'Officer–subject assignments',
-            url: '/officer-subject-assignments',
-            icon: Building2,
         });
     }
 
@@ -169,8 +174,28 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
-                <NavMain items={mainNavItems} />
+            <SidebarContent className="gap-4">
+                <NavMain title="Overview" items={overviewItems} />
+
+                <NavMain
+                    title="Planning and budget"
+                    items={planningItems}
+                />
+
+                <NavMain
+                    title="Estimates and actuals"
+                    items={estimateItems}
+                />
+
+                <NavMain
+                    title="Master data"
+                    items={masterDataItems}
+                />
+
+                <NavMain
+                    title="Administration"
+                    items={administrationItems}
+                />
             </SidebarContent>
 
             <SidebarFooter>
