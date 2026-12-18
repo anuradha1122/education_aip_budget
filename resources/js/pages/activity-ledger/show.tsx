@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/estimate-form';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 type LedgerEstimate = {
     id: number;
@@ -52,8 +52,59 @@ function savedAmount(value: string | null): string {
     return value === null ? '—' : `Rs. ${value}`;
 }
 
+/**
+ * Accept only the local budget-summary route and its numeric filters.
+ */
+function budgetSummaryReturn(pageUrl: string): string | null {
+    const page = new URL(pageUrl, 'http://localhost');
+    const target = page.searchParams.get('return_to');
+
+    if (!target || !target.startsWith('/subject-summary?')) {
+        return null;
+    }
+
+    const parsed = new URL(target, 'http://localhost');
+
+    if (
+        parsed.origin !== 'http://localhost' ||
+        parsed.pathname !== '/subject-summary'
+    ) {
+        return null;
+    }
+
+    const allowed = [
+        'financial_year_id',
+        'subject_id',
+        'office_id',
+    ];
+
+    const clean = new URLSearchParams();
+
+    for (const key of allowed) {
+        const values = parsed.searchParams.getAll(key);
+
+        if (
+            values.length > 1 ||
+            (values.length === 1 && !/^[1-9][0-9]*$/.test(values[0]))
+        ) {
+            return null;
+        }
+
+        if (values.length === 1) {
+            clean.set(key, values[0]);
+        }
+    }
+
+    if (!clean.has('financial_year_id')) {
+        return null;
+    }
+
+    return `/subject-summary?${clean.toString()}`;
+}
+
 export default function ActivityLedgerShow({ ledger }: Props) {
     const { assignment, balance, estimates } = ledger;
+    const returnToSummary = budgetSummaryReturn(usePage().url);
 
     return (
         <AppLayout
@@ -76,6 +127,15 @@ export default function ActivityLedgerShow({ ledger }: Props) {
                 </h1>
 
                 <div className="flex flex-wrap gap-4">
+                    {returnToSummary && (
+                        <Link
+                            href={returnToSummary}
+                            className="underline"
+                        >
+                            Back to budget summary
+                        </Link>
+                    )}
+
                     <Link
                         href="/activity-ledger"
                         className="underline"

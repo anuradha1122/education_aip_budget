@@ -66,6 +66,75 @@ class EstimateDraftWorkflowTest extends TestCase
         return [$user, $link, $year];
     }
 
+    public function test_reporting_fields_are_saved_and_reopened_with_the_draft(): void
+    {
+        [$user, $link] = $this->director('ZONE-REPORT');
+
+        $form = $this->form();
+
+        $form['programme_start_date'] = '2027-03-01';
+        $form['programme_end_date'] = '2027-03-03';
+        $form['planned_participants'] = [
+            'teachers' => '25',
+            'students' => '0',
+            'isas' => null,
+        ];
+
+        $this->actingAs($user)
+            ->post('/estimates', [
+                'aip_activity_office_id' => $link,
+                'form' => $form,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $estimate = DB::table('estimates')->first();
+
+        $this->assertNotNull($estimate);
+
+        $saved = json_decode(
+            $estimate->form_data,
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertSame('2027-03-01', $saved['programme_start_date']);
+        $this->assertSame('2027-03-03', $saved['programme_end_date']);
+        $this->assertSame('25', (string) $saved['planned_participants']['teachers']);
+        $this->assertSame('0', (string) $saved['planned_participants']['students']);
+        $this->assertNull($saved['planned_participants']['isas']);
+
+        $this->get('/estimates/'.$estimate->id.'/edit')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('estimates/create')
+                ->where('editEstimate.form.programme_start_date', '2027-03-01')
+                ->where('editEstimate.form.programme_end_date', '2027-03-03')
+                ->where('editEstimate.form.planned_participants.teachers', '25')
+                ->where('editEstimate.form.planned_participants.students', '0')
+                ->where('editEstimate.form.planned_participants.isas', null)
+            );
+
+        $form['programme_end_date'] = '2027-03-04';
+        $form['planned_participants']['teachers'] = '30';
+
+        $this->put('/estimates/'.$estimate->id, ['form' => $form])
+            ->assertSessionHasNoErrors();
+
+        $updated = json_decode(
+            DB::table('estimates')
+                ->where('id', $estimate->id)
+                ->value('form_data'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertSame('2027-03-04', $updated['programme_end_date']);
+        $this->assertSame('30', (string) $updated['planned_participants']['teachers']);
+        $this->assertSame('0', (string) $updated['planned_participants']['students']);
+    }
+
     private function form(): array
     {
         return ['title' => 'Draft', 'fund' => null, 'sections' => [['title' => 'Expenses', 'rows' => [
@@ -163,6 +232,97 @@ class EstimateDraftWorkflowTest extends TestCase
         $this->put('/estimates/'.$estimate->id, ['form' => $changed])->assertSessionHasErrors('form');
         $this->assertSame($originalForm, DB::table('estimates')->where('id', $estimate->id)->value('form_data'));
         $this->assertDatabaseCount('estimate_draft_events', 1);
+    }
+
+    public function test_a_draft_can_keep_its_programme_type_after_the_type_is_deactivated(): void
+    {
+        [$user, $link] = $this->director('ZONE-TYPE-A');
+
+        $typeId = DB::table('programme_types')->insertGetId([
+            'code' => 'WORKSHOP',
+            'name' => 'Workshop',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $form = $this->form();
+        $form['programme_type_id'] = $typeId;
+
+        $this->actingAs($user)
+            ->post('/estimates', [
+                'aip_activity_office_id' => $link,
+                'form' => $form,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $estimate = DB::table('estimates')->first();
+
+        $this->assertNotNull($estimate);
+
+        $saved = json_decode(
+            $estimate->form_data,
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertSame($typeId, $saved['programme_type_id']);
+        $this->assertSame('Workshop', $saved['programme_type_name']);
+
+        // Change the master record after the draft has been saved.
+        DB::table('programme_types')
+            ->where('id', $typeId)
+            ->update([
+                'name' => 'Renamed workshop',
+                'is_active' => false,
+                'updated_at' => now(),
+            ]);
+
+        $form['title'] = 'Updated draft';
+
+        $this->put('/estimates/'.$estimate->id, [
+            'form' => $form,
+        ])->assertSessionHasNoErrors();
+
+        $updated = json_decode(
+            DB::table('estimates')
+                ->where('id', $estimate->id)
+                ->value('form_data'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertSame($typeId, $updated['programme_type_id']);
+        $this->assertSame('Workshop', $updated['programme_type_name']);
+        $this->assertSame('Updated draft', $updated['title']);
+    }
+
+    public function test_a_new_draft_cannot_select_an_inactive_programme_type(): void
+    {
+        [$user, $link] = $this->director('ZONE-TYPE-B');
+
+        $typeId = DB::table('programme_types')->insertGetId([
+            'code' => 'INACTIVE-TYPE',
+            'name' => 'Inactive type',
+            'is_active' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $form = $this->form();
+        $form['programme_type_id'] = $typeId;
+
+        $this->actingAs($user)
+            ->post('/estimates', [
+                'aip_activity_office_id' => $link,
+                'form' => $form,
+            ])
+            ->assertSessionHasErrors('form.programme_type_id');
+
+        $this->assertDatabaseCount('estimates', 0);
+        $this->assertDatabaseCount('estimate_draft_events', 0);
     }
 
 }

@@ -45,6 +45,12 @@ type OfficeTemplate = {
 };
 
 type Props = {
+    programmeTypeOptions?: {
+        id: number;
+        code: string;
+        name: string;
+        is_active: boolean | number;
+    }[];
     assignments: Assignment[];
     officeTemplates?: Record<string, OfficeTemplate>;
     defaultCircularParagraph: string;
@@ -78,6 +84,7 @@ export default function CreateEstimate({
     defaultOfficeName = '',
     fundOptions = [],
     voteOptions = [],
+    programmeTypeOptions = [],
 }: Props) {
     const [form, setForm] = useState<EstimateForm>(
         () =>
@@ -398,6 +405,147 @@ export default function CreateEstimate({
                     {field('ස්ථානය / Location', 'location')}
                     {field('දිනය / Programme date(s)', 'event_dates')}
                 </div>
+
+                <section className="space-y-4 rounded-lg border p-4">
+                    <div>
+                        <h2 className="font-semibold">
+                            Programme reporting details
+                        </h2>
+
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            These optional details are used for system reports.
+                            They do not appear on the printed estimate.
+                        </p>
+                    </div>
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                        <label className="grid gap-1 text-sm">
+                            Programme start date
+
+                            <input
+                                type="date"
+                                className={input}
+                                value={form.programme_start_date ?? ''}
+                                onChange={(event) =>
+                                    setForm((current) => ({
+                                        ...current,
+                                        programme_start_date:
+                                            event.target.value,
+                                    }))
+                                }
+                            />
+                        </label>
+
+                        <label className="grid gap-1 text-sm">
+                            Programme end date
+
+                            <input
+                                type="date"
+                                className={input}
+                                value={form.programme_end_date ?? ''}
+                                onChange={(event) =>
+                                    setForm((current) => ({
+                                        ...current,
+                                        programme_end_date:
+                                            event.target.value,
+                                    }))
+                                }
+                            />
+                        </label>
+                    </div>
+
+                    <p className="text-sm text-muted-foreground">
+                        Enter both dates if known. Reported days include
+                        the start and end dates.
+                    </p>
+
+                    <label className="grid gap-1 text-sm">
+                        Programme type
+
+                        <select
+                            className={input}
+                            value={form.programme_type_id ?? ''}
+                            onChange={(event) =>
+                                setForm((current) => ({
+                                    ...current,
+                                    programme_type_id: event.target.value,
+                                }))
+                            }
+                        >
+                            <option value="">Select a programme type</option>
+
+                            {programmeTypeOptions
+                                .filter(
+                                    (type) =>
+                                        Number(type.is_active) === 1 ||
+                                        String(type.id) ===
+                                            String(form.programme_type_id ?? ''),
+                                )
+                                .map((type) => (
+                                    <option
+                                        key={type.id}
+                                        value={type.id}
+                                        disabled={Number(type.is_active) === 0}
+                                    >
+                                        {type.code} — {type.name}
+                                        {Number(type.is_active) === 0
+                                            ? ' (inactive)'
+                                            : ''}
+                                    </option>
+                                ))}
+                        </select>
+                    </label>
+
+                    <h3 className="font-medium">
+                        Planned participants
+                    </h3>
+
+                    <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                        {([
+                            ['teachers', 'Teachers'],
+                            ['students', 'Students'],
+                            ['isas', 'ISAs'],
+                            ['principals', 'Principals'],
+                            ['officers', 'Officers'],
+                            ['non_academic', 'Non-academic staff'],
+                            ['community', 'Community'],
+                        ] as const).map(([key, label]) => (
+                            <label
+                                key={key}
+                                className="grid gap-1 text-sm"
+                            >
+                                {label}
+
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="1000000"
+                                    step="1"
+                                    className={input}
+                                    value={
+                                        form.planned_participants?.[key] ?? ''
+                                    }
+                                    onChange={(event) => {
+                                        const value = event.target.value;
+
+                                        setForm((current) => ({
+                                            ...current,
+                                            planned_participants: {
+                                                ...(current.planned_participants ?? {}),
+                                                [key]: value,
+                                            },
+                                        }));
+                                    }}
+                                />
+                            </label>
+                        ))}
+                    </div>
+
+                    <p className="text-sm text-muted-foreground">
+                        Leave a count blank when it is not known. Enter zero
+                        when there are no planned participants in that category.
+                    </p>
+                </section>
 
                 <p className="text-sm text-muted-foreground">
                     Check the example rates, then enter days or hours and the

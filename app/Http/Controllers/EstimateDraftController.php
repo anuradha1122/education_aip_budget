@@ -138,6 +138,10 @@ class EstimateDraftController extends Controller
                 ->where('is_active', true)
                 ->orderBy('code')
                 ->get(['code', 'description']),
+
+            'programmeTypeOptions' => DB::table('programme_types')
+                ->orderBy('name')
+                ->get(['id', 'code', 'name', 'is_active']),
         ];
     }
 
@@ -323,6 +327,8 @@ class EstimateDraftController extends Controller
 
             $form = app(\App\Services\EstimateActivityFundingService::class)
                 ->applyToForm($assignmentId, $form);
+
+            $form = $drafts->checkProgrammeType($form);
 
             // The legacy service creates a temporary zero-value item.
             $created = $legacy->create([
@@ -618,6 +624,16 @@ class EstimateDraftController extends Controller
                     (int) $estimate->aip_activity_office_id,
                     $form
                 );
+
+            $previousForm = json_decode(
+                $estimate->form_data,
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            $form = app(EstimateDraftService::class)
+                ->checkProgrammeType($form, $previousForm);
 
             app(ActivityBalanceService::class)->ensureWithinAvailable(
                 (int) $estimate->aip_activity_office_id,

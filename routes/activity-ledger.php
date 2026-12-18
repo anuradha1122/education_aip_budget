@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLedgerController;
+use App\Http\Controllers\SubjectSummaryController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -29,4 +30,15 @@ Route::middleware(['auth'])->group(function () {
     )
         ->whereNumber('id')
         ->name('activity-ledger.excel');
+
+    Route::get(
+        '/subject-summary',
+        [SubjectSummaryController::class, 'index']
+    )->name('subject-summary.index');
+
+    Route::get(
+        '/subject-summary/export/all-programmes',
+        [SubjectSummaryController::class, 'exportAllProgrammes']
+    )->name('subject-summary.export.all-programmes');
+
 });

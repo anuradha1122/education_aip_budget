@@ -61,25 +61,22 @@ export function AppSidebar() {
                 url: '/subjects',
                 icon: Landmark,
             },
+            {
+                title: 'Designations',
+                url: '/designations',
+                icon: Building2,
+            },
+            {
+                title: 'Officers',
+                url: '/officers',
+                icon: Building2,
+            },
+            {
+                title: 'Programme types',
+                url: '/programme-types',
+                icon: Building2,
+            },
         );
-
-        mainNavItems.push({
-            title: 'Designations',
-            url: '/designations',
-            icon: Building2,
-        });
-
-        mainNavItems.push({
-            title: 'Officers',
-            url: '/officers',
-            icon: Building2,
-        });
-
-        mainNavItems.push({
-            title: 'Programme types',
-            url: '/programme-types',
-            icon: Building2,
-        });
     }
 
     if (permissions?.manage_financial_years) {
@@ -131,17 +128,23 @@ export function AppSidebar() {
     }
 
     if (permissions?.view_programme_actuals) {
-        mainNavItems.push({
-            title: 'Programme actuals',
-            url: '/programme-actuals',
-            icon: LayoutGrid,
-        });
-
-        mainNavItems.push({
-            title: 'Activity ledger',
-            url: '/activity-ledger',
-            icon: LayoutGrid,
-        });
+        mainNavItems.push(
+            {
+                title: 'Programme actuals',
+                url: '/programme-actuals',
+                icon: LayoutGrid,
+            },
+            {
+                title: 'Activity ledger',
+                url: '/activity-ledger',
+                icon: LayoutGrid,
+            },
+            {
+                title: 'Budget summary',
+                url: '/subject-summary',
+                icon: LayoutGrid,
+            },
+        );
     }
 
     if (permissions?.manage_organisational_data) {

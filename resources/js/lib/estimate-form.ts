@@ -1,6 +1,22 @@
 export type EstimateRow = { description: string; mode: 'calculated' | 'manual'; rate: string; quantity: string; people: string; manual: string; amount_in_cents?: string | null };
 export type EstimateSection = { title: string; rows: EstimateRow[]; subtotal_in_cents?: string };
 export type EstimateForm = {
+    programme_type_id?: string | number | null;
+    programme_type_name?: string | null;
+    programme_start_date?: string | null;
+    programme_end_date?: string | null;
+    planned_participants?: Partial<
+        Record<
+            | 'teachers'
+            | 'students'
+            | 'isas'
+            | 'principals'
+            | 'officers'
+            | 'non_academic'
+            | 'community',
+            string | number | null
+        >
+    > | null;
     circular_number?: string; title: string; letter_reference: string; office_address: string; document_date: string;
     fund: string; vote: string; location: string; event_dates: string; circular_paragraph: string;
     cash_expense?: string; cheque_expense?: string;
